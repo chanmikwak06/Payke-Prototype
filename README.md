@@ -4,6 +4,8 @@ A working, mobile-first prototype of **Payke — Interface Design V2** from the 
 [Payke Global — UX Foundation](https://www.figma.com/design/zilp3zDLqOjVf3hMqN6FdN/Payke-Global-%E2%80%94-UX-Foundation?node-id=619-22365),
 rebuilt in React with the same tokens, type, Liquid Glass styles and Payke AI motion. The Figma file was only read, never changed.
 
+**Live:** https://chanmikwak06.github.io/Payke-Prototype/ (GitHub Pages from `main`; push to update)
+
 ## Run it
 
 ```bash

@@ -11,7 +11,7 @@ const PUSH_L = t('pushLeft', 450), PUSH_R = t('pushRight', 450), TOP = t('moveIn
 export const TRANSITIONS = {
   // Onboarding (O0 → O6)
   'splash>welcome': NONE, 'welcome>ob-language': SA(450), 'ob-language>ob-trip': SA(450), 'ob-trip>ob-interests': SA(450),
-  'ob-interests>ob-alerts': SA(450), 'ob-alerts>ob-priority': SA(450), 'ob-priority>ob-ready': NONE, 'ob-ready>home': DIS(400),
+  'ob-interests>ob-alerts': SA(450), 'ob-alerts>ob-priority': SA(450), 'ob-priority>ob-ready': NONE, 'ob-ready>home': SA(700, EXPO),
   'welcome>scan': TOP,
   // Home (H1)
   'home>profile': PUSH_L, 'home>saved': PUSH_L, 'home>scan': TOP, 'home>results': SA(600, EXPO),

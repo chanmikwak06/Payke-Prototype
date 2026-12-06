@@ -20,13 +20,18 @@ function Stack() {
   const [drag, setDrag] = useState(null); const startX = useRef(null);
   const root = useRef(), topRef = useRef(), outRef = useRef();
 
-  useLayoutEffect(() => {
-    if (!motion.n) return;
-    const old = prev.current; prev.current = stack;
+  // Worked out during render (not only in the effect) so the leaving screen never drops out of the tree and remounts.
+  const outFor = old => {
     const oldTop = old[old.length - 1], oldKey = keyOf(oldTop, old.length - 1);
-    if (oldKey === keyOf(stack[stack.length - 1], stack.length - 1)) return;
-    if (!motion.trans || motion.trans.type === 'instant' || matchMedia('(prefers-reduced-motion: reduce)').matches) return setOut(null);
-    setOut({ entry: oldTop, key: oldKey, back: motion.kind === 'pop', trans: motion.trans, n: motion.n });
+    if (!motion.n || oldKey === keyOf(stack[stack.length - 1], stack.length - 1)) return undefined;
+    if (!motion.trans || motion.trans.type === 'instant' || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    return { entry: oldTop, key: oldKey, back: motion.kind === 'pop', trans: motion.trans, n: motion.n };
+  };
+  const pending = prev.current !== stack ? outFor(prev.current) : undefined;
+  useLayoutEffect(() => {
+    if (prev.current === stack) return;
+    const next = outFor(prev.current); prev.current = stack;
+    if (next !== undefined) setOut(next);
   }, [motion.n]);
 
   // Play the Figma transition: entering + underneath keyframes, exact duration and easing.
@@ -57,13 +62,16 @@ function Stack() {
     } else setDrag(null);
   };
 
-  const outView = out && html`<${ScreenView} key=${out.key} entry=${out.entry} className="is-under" refEl=${outRef} />`;
+  const shown = pending !== undefined ? pending : out;
+  const outView = shown && html`<${ScreenView} key=${shown.key} entry=${shown.entry} className="is-under" refEl=${outRef} />`;
   return html`<div class="stack" ref=${root} onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onUp} onPointerCancel=${onUp}>
-    ${drag != null && under && !out && html`<${ScreenView} key=${keyOf(under, stack.length - 2)} entry=${under} className="is-under" style=${{ transform: `translateX(${-28 + (drag / 402) * 28}%)` }} />`}
-    ${out && !out.back && outView}
-    <${ScreenView} key=${keyOf(top, stack.length - 1)} entry=${top} refEl=${topRef} className=${drag != null ? 'dragging edge-shadow' : ''}
-      style=${drag != null ? { transform: `translateX(${drag}px)` } : undefined} />
-    ${out && out.back && outView}
+    ${/* one keyed array, so a screen that becomes the outgoing or underlying one keeps its DOM and state instead of remounting */ [
+      drag != null && under && !shown && html`<${ScreenView} key=${keyOf(under, stack.length - 2)} entry=${under} className="is-under" style=${{ transform: `translateX(${-28 + (drag / 402) * 28}%)` }} />`,
+      shown && !shown.back && outView,
+      html`<${ScreenView} key=${keyOf(top, stack.length - 1)} entry=${top} refEl=${topRef} className=${drag != null ? 'dragging edge-shadow' : ''}
+        style=${drag != null ? { transform: `translateX(${drag}px)` } : undefined} />`,
+      shown && shown.back && outView,
+    ].filter(Boolean)}
     <${Toast} />
   </div>`;
 }

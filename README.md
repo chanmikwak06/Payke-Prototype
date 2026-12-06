@@ -34,7 +34,8 @@ folder on any HTTPS static host (for example GitHub Pages). It's plain files, wi
 | Offline state | **Functional** | Real `navigator.onLine`, plus a "Simulate offline" switch |
 | Payke AI answers | **Simulated** | Rules over the product data in `src/data/products.js` (no language model). Answers still cite their sources |
 | Photo recognition without a barcode | **Simulated** | Offers "Possible matches" ranked by your interests |
-| Store stock, store prices, distances | **Simulated** | Illustrative values in `STORES` |
+| Store stock, store prices, walk times, map pins | **Simulated** | Illustrative values in `STORES`, copied from the Figma P5 example |
+| "For you" insight and "Pairs with this" on the product page | **Simulated** | Built from your alerts and priorities; pairs are a fixed list (`PAIRS`, skincare only) |
 | Sign-in / Sync, Help, free-text translation | **Simulated** | Toasts explain |
 | UI language | Partial | The language choice drives voice recognition; screens stay in English |
 

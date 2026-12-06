@@ -214,8 +214,8 @@ img { display: block; max-width: 100%; }
 }
 
 /* ---------- lists, rows ---------- */
-.prow { display: flex; gap: 16px; align-items: center; width: 100%; padding: 12px 0; border-bottom: 1px solid #f0f0f0; text-align: left; }  /* Figma Row: py12 gap16, tile 72 */
-.prow:last-child { border-bottom: 0; }
+.prow { display: flex; gap: 16px; align-items: center; width: 100%; padding: 12px 0 11px; border-bottom: 1px solid #f0f0f0; text-align: left; }  /* Figma Row: py12 gap16, tile 72 */
+.prow:last-child { border-bottom: 0; padding-bottom: 12px; }  /* Figma stroke is inside the 96 row */
 .thumb { width: 72px; height: 72px; border-radius: 16px; background: var(--paper); display: grid; place-items: center; flex: none; overflow: hidden; }
 .thumb img { width: 77.8%; height: 77.8%; object-fit: contain; }  /* 56 in 72 */
 .prow .txt { min-width: 0; flex: 1; display: grid; gap: 2px; }

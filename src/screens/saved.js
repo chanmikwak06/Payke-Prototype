@@ -13,20 +13,22 @@ export function Saved() {
   const days = app.recent.reduce((acc, r) => { const d = dayLabel(r.at); (acc[d] = acc[d] || []).push(r); return acc; }, {});
 
   return html`<${Screen} label="Saved">
-    <${TopBar} />
+    <${TopBar} fade />
     <div class="body">
-      <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '4px 0 14px' }}>
-        <h1 class="t-title">Saved</h1>${tab === 'saved' && items.length > 0 && html`<${Button} sm onClick=${() => app.push('staff-show', { id: items[0].id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}>`}</div>
-      ${(items.length > 0 || app.recent.length > 0) && html`<${Pills} items=${[{ id: 'saved', label: 'Saved' }, { id: 'recent', label: 'Recent' }]} value=${tab} onChange=${setTab} />`}
-      <div key=${tab} class="fade-up">
-      ${tab === 'saved' && (items.length ? groups.map(([c, ps]) => html`<div key=${c.id}><${Label} style=${{ margin: '20px 0 2px' }}>${c.label} · ${ps.length}</${Label}>
+      <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 44 }}>
+        <h1 class="t-title">Saved</h1>${tab === 'saved' && items.length > 0 && html`<${Button} sm style=${{ font: '500 16px/22px var(--sans)' }} onClick=${() => app.push('staff-show', { id: items[0].id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}>`}</div>
+      ${(items.length > 0 || app.recent.length > 0) && html`<div style=${{ marginTop: 12 }}><${Pills} items=${[{ id: 'saved', label: 'Saved' }, { id: 'recent', label: 'Recent' }]} value=${tab} onChange=${setTab} /></div>`}
+      <div key=${tab} class="fade-up" style=${{ paddingTop: 16 }}>
+      ${tab === 'saved' && (items.length ? groups.map(([c, ps]) => html`<div key=${c.id}><p class="sources" style=${{ margin: '12px 0 4px' }}>${c.label} · ${ps.length}</p>
           ${ps.map(p => html`<${ProductRow} key=${p.id} p=${p} onClick=${() => open(p.id)} />`)}</div>`)
-        : html`<div class="center-col" style=${{ marginTop: 150, gap: 8 }}><${Icon} name="bookmark" size=${24} /><p class="t-body" style=${{ fontSize: 18 }}>Nothing saved yet</p>
-            <p class="t-small">Save a product from its page (tap … then Save). Your list stays with you, ready to show staff.</p></div>`)}
-      ${tab === 'recent' && Object.entries(days).map(([d, rs]) => html`<div key=${d}><${Label} style=${{ margin: '20px 0 2px' }}>${d}</${Label}>
+        : html`<div style=${{ marginTop: 152, display: 'grid', justifyItems: 'center', textAlign: 'center' }}><${Icon} name="bookmark" size=${32} />
+            <p class="t-title" style=${{ marginTop: 20 }}>Nothing saved yet</p>
+            <p style=${{ margin: '6px 0 0', font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Save a product from its page (tap … then Save). Your list stays with you, ready to show staff.</p></div>`)}
+      ${tab === 'recent' && Object.entries(days).map(([d, rs]) => html`<div key=${d}><p class="sources" style=${{ margin: '12px 0 4px' }}>${d}</p>
           ${rs.map(r => { const p = byId(r.id); return p && html`<${ProductRow} key=${r.id + r.at} p=${p} sub=${r.how} meta=${clock(r.at)} onClick=${() => app.push('product', { id: p.id })} />`; })}</div>`)}
       </div>
     </div>
+    <div class="bottom-fade"></div>
     <${AskBar} placeholder=${items.length ? 'Ask about your list' : 'Ask Payke anything'} onAsk=${q => app.push('results', { q })} />
   </${Screen}>`;
 }

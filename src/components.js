@@ -153,8 +153,8 @@ export function ProductRow({ p, sub, meta, note, onClick }) {
 }
 
 export const ListRow = ({ icon, label, value, onClick, chevron = true }) => html`
-  <button class="lrow press" onClick=${onClick}>${icon && html`<${Icon} name=${icon} size=${20} />`}<span>${label}</span>
-    ${value && html`<span class="val">${value}</span>`}${chevron && html`<span style=${{ marginLeft: value ? 0 : 'auto' }}><${Icon} name="chevR" size=${16} /></span>`}</button>`;
+  <button class=${cx('lrow press', icon && 'has-icon')} onClick=${onClick}>${icon && html`<${Icon} name=${icon} size=${24} />`}<span>${label}</span>
+    ${value && html`<span class="val">${value}</span>`}${chevron && html`<span class="chev" style=${{ marginLeft: value ? -12 : 'auto' }}><${Icon} name="chevR" size=${24} /></span>`}</button>`;
 
 export const Pills = ({ items, value, onChange, multi }) => html`
   <div class="pills" role=${multi ? 'group' : 'tablist'}>${items.map(it => {
@@ -169,14 +169,14 @@ export const Tabs = ({ items, value, onChange }) => html`
 export const AlertBanner = ({ children, icon = 'warn' }) => html`<div class="alert glass glass-sm" role="note"><${Icon} name=${icon} size=${18} /><span>${children}</span></div>`;
 
 /* ---------- sheet with drag-to-dismiss (Figma: S2 Quick result, O1a, O2a) ---------- */
-export function Sheet({ onClose, children, full, label }) {
+export function Sheet({ onClose, children, full, float, label }) {
   const ref = useRef(); const drag = useRef(null);
   const down = e => { if (e.target.closest('input,button,a,.no-drag')) return; drag.current = { y: e.clientY, dy: 0 }; ref.current.setPointerCapture?.(e.pointerId); };
   const move = e => { if (!drag.current) return; const dy = Math.max(0, e.clientY - drag.current.y); drag.current.dy = dy; ref.current.style.transform = `translateY(${dy}px)`; ref.current.style.animation = 'none'; };
   const up = () => { if (!drag.current) return; const { dy } = drag.current; drag.current = null; if (dy > 110) onClose(); else { ref.current.style.transition = 'transform .3s var(--ios)'; ref.current.style.transform = ''; setTimeout(() => ref.current && (ref.current.style.transition = ''), 300); } };
   useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  return html`<div class="scrim" onClick=${onClose}></div>
-    <div ref=${ref} class=${cx('sheet', full && 'full')} role="dialog" aria-modal="true" aria-label=${label} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+  return html`<div class="scrim" style=${float ? { background: 'rgba(0,0,0,.25)' } : null} onClick=${onClose}></div>
+    <div ref=${ref} class=${cx('sheet', full && 'full', float && 'float')} role="dialog" aria-modal="true" aria-label=${label} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
       <div class="grabber"></div>${children}</div>`;
 }
 

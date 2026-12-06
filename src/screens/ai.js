@@ -47,10 +47,9 @@ export function Ask({ params }) {
         <p class="t-sub" style=${{ marginTop: 2 }}>${x.body}${x.alert ? html` <button style=${{ textDecoration: 'underline', fontSize: 14, color: 'var(--graphite)' }} onClick=${() => app.push('ob-alerts', { edit: true })}>Your alerts</button>` : ''}</p></div>`)}
       ${answer.steps && html`<div style=${{ marginTop: 12 }}>${answer.steps.map((s, i) => html`<div key=${s} class="lrow" style=${{ fontSize: 14, gap: 16 }}><span class="t-mono" style=${{ fontSize: 11 }}>0${i + 1}</span>${s}</div>`)}</div>`}
       <p class="sources" style=${{ marginTop: 20 }}>Sources · ${answer.sources.join(' · ')}</p>
-      ${answer.action === 'where' && html`<div style=${{ marginTop: 16 }}><${Button} onClick=${() => app.push('where', { id: p.id })}>Where to find it</${Button}></div>`}
       <${Label} style=${{ margin: '22px 0 10px' }}>Try next</${Label}>
       <div style=${{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>${answer.next.map(q => html`<button key=${q} class="pill glass glass-sm press" style=${{ height: 40, borderRadius: 20, fontSize: 15 }}
-        onClick=${() => (q === 'Ask staff' ? app.push('staff', { id: p.id }) : /^Show /.test(q) ? app.push('results', { q }) : follow(q))}>${q}</button>`)}</div>
+        onClick=${() => (q === 'Ask staff' ? app.push('staff', { id: p.id }) : /^Where can I find/.test(q) ? app.push('where', { id: p.id }) : /^Show /.test(q) ? app.push('results', { q }) : follow(q))}>${q}</button>`)}</div>
     </div>
     <${AskBar} placeholder="Ask a follow-up" trailing="more" onTrailing=${() => setMenu(true)} onAsk=${follow} />
     ${menu && html`<${Menu} onClose=${() => setMenu(false)} items=${[{ icon: 'copy', label: 'Copy answer', onClick: copy }, { icon: 'flag', label: 'Report a problem', onClick: () => app.say('Thanks · report noted (simulated)') }]} />`}

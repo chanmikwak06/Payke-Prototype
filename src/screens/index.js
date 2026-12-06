@@ -2,7 +2,7 @@
 import { Splash, Welcome, Language, Trip, Interests, Alerts, Priority, Ready } from './onboarding.js';
 import { Home } from './home.js';
 import { Results } from './search.js';
-import { Scan, ScanType, ScanUnknown, Matches } from './scan.js';
+import { Scan, ScanType, ScanUnknown } from './scan.js';
 import { Product, Where, Staff, StaffShow } from './product.js';
 import { CompareTray, CompareView } from './compare.js';
 import { Saved, StaffList } from './saved.js';
@@ -26,7 +26,6 @@ export const ROUTES = {
   scan: { C: Scan, label: 'S1 Scan', node: '619-22908' },
   'scan-type': { C: ScanType, label: 'S6 Type number', node: '619-22776' },
   'scan-unknown': { C: ScanUnknown, label: 'S5 Not in Payke', node: '619-22755', defaults: { code: '4901234567894' } },
-  matches: { C: Matches, label: 'Photo matches', node: '619-23036' },
   product: { C: Product, label: 'P1 Product', node: '619-23165', defaults: demo },
   where: { C: Where, label: 'P5 Where to find', node: '619-23472', defaults: demo },
   staff: { C: Staff, label: 'P6 Ask staff', node: '668-2252', defaults: demo },

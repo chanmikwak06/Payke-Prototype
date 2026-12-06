@@ -126,10 +126,10 @@ img { display: block; max-width: 100%; }
 
 .g-icon { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
 .g-icon > span { width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; }
-.g-icon img, .g-icon svg { width: 20px; height: 20px; }
+.g-icon .ic { width: 20px !important; height: 20px !important; }
 .g-icon.lg > span { width: 56px; height: 56px; border-radius: 28px; }
 .g-icon.lg { width: 56px; height: 56px; }
-.g-icon.lg img, .g-icon.lg svg { width: 24px; height: 24px; }
+.g-icon.lg .ic { width: 24px !important; height: 24px !important; }
 
 .btn { height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 500 16px/22px var(--sans); width: 100%; padding: 0 20px; }
 .btn.sm { height: 44px; border-radius: 22px; width: auto; padding: 0 16px; }
@@ -157,7 +157,7 @@ img { display: block; max-width: 100%; }
 .askbar input.field { border: 0; outline: 0; background: transparent; color: var(--ink); }
 .askbar input.field::placeholder { color: var(--muted); }
 .askbar .mic { width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; flex: none; }
-.askbar .mic img { width: 24px; height: 24px; }
+
 .askbar.listening { padding: 0 4px; justify-content: space-between; }
 .askbar .timer { font: 400 13px/18px var(--mono); color: var(--ink); display: flex; align-items: center; gap: 8px; }
 .askbar .timer::before { content: ''; width: 6px; height: 6px; border-radius: 3px; background: var(--ink); animation: blink 1s steps(2) infinite; }
@@ -270,7 +270,13 @@ img { display: block; max-width: 100%; }
 .stagger > * { animation: fade-up .6s var(--resolve) both; }
 .stagger > *:nth-child(2) { animation-delay: .05s; } .stagger > *:nth-child(3) { animation-delay: .1s; } .stagger > *:nth-child(4) { animation-delay: .15s; }
 .stagger > *:nth-child(5) { animation-delay: .2s; } .stagger > *:nth-child(6) { animation-delay: .25s; } .stagger > *:nth-child(n+7) { animation-delay: .3s; }
+.ic { display: inline-block; flex: none; line-height: 0; }
+.ic svg { width: 100%; height: 100%; display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .hero-photo { border-radius: 24px; background: var(--paper); aspect-ratio: 352 / 290; display: grid; place-items: center; overflow: hidden; position: relative; }
 .hero-photo img { height: 86%; width: auto; object-fit: contain; mix-blend-mode: multiply; }
 .thumb img { mix-blend-mode: multiply; }
+
+/* S1a · Opening: the scan icon's two tapered corners fly out to the camera window edges (0.5 s Resolve) */
+@keyframes corner-tr { from { transform: translate(-130px, 170px) scale(.5); } }
+@keyframes corner-bl { from { transform: translate(130px, -170px) scale(.5); } }

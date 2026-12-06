@@ -11,7 +11,7 @@ const Question = ({ children }) => html`<div style=${{ display: 'flex', gap: 10,
 
 export function Results({ params }) {
   const app = useApp();
-  const res = useMemo(() => (params.notThis ? { kind: 'unsure' } : ask(params.q || '', app.profile)), [params.q, params.notThis, app.profile]);
+  const res = useMemo(() => (params.notThis ? { kind: 'unsure' } : params.possible ? { kind: 'possible', product: params.possible, summary: 'Most likely this one, from your photo. Several products look alike, so scan the barcode to be sure.' } : ask(params.q || '', app.profile)), [params.q, params.notThis, params.possible, app.profile]);
   const [filter, setFilter] = useState('all');
   const followUp = q => { app.addHistory({ q, kind: 'search', label: 'Search' }); app.replace('results', { q }); };
   const open = (id, how = 'Opened from a search') => { app.addRecent(id, how); app.push('product', { id }); };

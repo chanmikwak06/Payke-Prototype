@@ -84,7 +84,7 @@ export function Home() {
         <p class="t-small">Move a little closer, or type your question below.</p><div style=${{ marginTop: 12 }}><${Button} sm onClick=${startVoice}>Try again</${Button}></div></div>`}
     </div>
 
-    ${mode !== 'typing' && mode !== 'thinking' && html`<${AskBar} rotate=${mode === 'idle' ? rotate : null} onFocusField=${() => setMode('typing')} onMic=${startVoice}
+    ${mode !== 'typing' && mode !== 'thinking' && html`<${AskBar} disabled=${!app.online} placeholder=${app.online ? 'Ask Payke anything' : 'You’re offline'} rotate=${mode === 'idle' && app.online ? rotate : null} onFocusField=${() => setMode('typing')} onMic=${startVoice}
       voiceOn=${mode === 'listening' && voice ? { t0: voice.t0, onCancel: () => session.current?.cancel?.(), onStop: () => session.current?.stop?.() } : null} />`}
   </${Screen}>`;
 }

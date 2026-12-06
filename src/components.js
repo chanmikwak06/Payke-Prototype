@@ -5,35 +5,34 @@ import { useApp } from './store.js';
 import { usd } from './data/products.js';
 import { listen } from './services/device.js';
 
-/* ---------- inline SVG for the Payke AI mark layers (Figma: Payke AI → Ink, Glass · Top, Glass · Bottom) ---------- */
+/* ---------- inline SVG for the Payke AI mark layers (Figma: Payke AI → Ink, Glass · Top, Glass · Bottom)
+   and the Payke icon set (Figma: 06 Design system → Icons, icon/[name], exported as-is) ---------- */
 export const SVG = {};
+export const ICONS = {};
+const ICON_FILES = {
+  chevL: 'chevron-left', chevR: 'chevron-right', close: 'close', plus: 'plus', more: 'more', search: 'search', pin: 'map-pin',
+  share: 'share', compare: 'compare', warn: 'alert', camera: 'camera', pencil: 'edit', trash: 'trash', copy: 'document', flag: 'flag',
+  image: 'image', flash: 'flash', wifiOff: 'wifi-off', info: 'info', camOff: 'camera-off', check: 'check', checkFig: 'check',
+  bookmarkFill: 'bookmark-filled', bookmark: 'bookmark', scan: 'scan', user: 'user', mic: 'mic', logo: 'logo',
+};
 export async function preloadSvgs() {
   const files = { ink: 'ai/ink.svg', top: 'ai/glass-top.svg', bottom: 'ai/glass-bottom.svg' };
-  await Promise.all(Object.entries(files).map(async ([k, f]) => {
-    const t = await (await fetch(asset(f))).text();
-    SVG[k] = t.replace(/ style="display: block;"/, '').replace(/preserveAspectRatio="none"/, 'preserveAspectRatio="xMidYMid meet"');
-  }));
+  await Promise.all([
+    ...Object.entries(files).map(async ([k, f]) => {
+      const t = await (await fetch(asset(f))).text();
+      SVG[k] = t.replace(/ style="display: block;"/, '').replace(/preserveAspectRatio="none"/, 'preserveAspectRatio="xMidYMid meet"');
+    }),
+    ...[...new Set(Object.values(ICON_FILES))].map(async n => { ICONS[n] = await (await fetch(asset(`icons/${n}.svg`))).text(); }),
+  ]);
 }
 
-/* ---------- icons: 24 grid, 1.75 stroke, round caps (Figma icon/* family). Files exported from Figma are used where available. ---------- */
-const P = {
-  chevL: 'M15 5l-7 7 7 7', chevR: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14',
-  more: null, search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20',
-  pin: 'M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
-  share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', compare: 'M4 8h13l-3-3M20 16H7l3 3',
-  warn: 'M12 4l9 16H3L12 4zM12 10v4M12 17.2v.1', camera: 'M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4V8zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
-  pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', copy: 'M8 4h8l4 4v12H8V4zM16 4v4h4M8 8H4v12h4',
-  flag: 'M5 21V4M5 4h11l-2 4 2 4H5', image: 'M4 5h16v14H4V5zM4 16l5-5 4 4 2-2 5 5M15.5 9.5a1.5 1.5 0 1 0 0-.1', flash: 'M13 3L5 13h6l-1 8 8-10h-6l1-8z',
-  wifiOff: 'M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.6M19 13a10 10 0 0 0-2.4-1.7M2 9.5a15 15 0 0 1 4.5-2.8M22 9.5A15 15 0 0 0 11 6', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8v.1',
-  camOff: 'M3 3l18 18M9 5.5h6L16.5 8H20v10M17 19H4V8h3', speaker: 'M5 9v6h4l5 4V5L9 9H5zM17 9a4 4 0 0 1 0 6', check: 'M5 12.5l4.5 4.5L19 7.5',
-  bookmarkFill: 'M7 4h10v16l-5-4-5 4V4z', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', arrowUp: 'M12 19V5M6 11l6-6 6 6', directions: 'M12 3l9 9-9 9-9-9 9-9zM9 13v-2h5V9l2.5 2.5L14 14v-2h-3v1z',
-};
-export function Icon({ name, size = 20, fill = false, color }) {
-  const file = { scan: 'icons/scan.svg', bookmark: 'icons/bookmark.svg', user: 'icons/user.svg', mic: 'icons/mic.svg', logo: 'icons/logo.svg', checkFig: 'icons/check.svg' }[name];
-  if (file) return html`<img src=${asset(file)} width=${size} height=${size} alt="" />`;
-  if (name === 'more') return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${color || 'currentColor'} aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>`;
-  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" aria-hidden="true" fill=${fill ? (color || 'currentColor') : 'none'}
-    stroke=${color || 'currentColor'} stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d=${P[name]} /></svg>`;
+// Icons use the Figma icon/* glyphs (fill = currentColor). Names the Figma set doesn't have fall back to a plain path.
+const P = { check: 'M5 12.5l4.5 4.5L19 7.5' };
+export function Icon({ name, size = 20, color }) {
+  const svg = ICONS[ICON_FILES[name]];
+  if (svg) return html`<span class="ic" aria-hidden="true" style=${{ width: size, height: size, color }} dangerouslySetInnerHTML=${{ __html: svg }}></span>`;
+  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" aria-hidden="true" fill="none"
+    stroke=${color || 'currentColor'} stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d=${P[name] || ''} /></svg>`;
 }
 
 /* ---------- iOS chrome (Figma: ios/status-bar, ios/home-indicator) ---------- */

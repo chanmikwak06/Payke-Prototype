@@ -57,6 +57,18 @@ Cosmetic ingredient groups come from the maker's listings or the Figma copy. Pri
 typical Tokyo drugstore prices (guide only). Note: the Figma compare screens call the lavender tube "Skin Aqua
 Moisture Gel"; the photo and barcode are the **Tone Up UV Essence**, so the prototype uses that name.
 
+## Where the prototype differs from Figma, and why
+
+The prototype follows Interface Design V2 as drawn. It only departs where a frame didn't exist for something the design asks for, or where the data required it:
+
+- **Skin Aqua name**: Figma says "Skin Aqua Moisture Gel"; the photo and barcode are the Tone Up UV Essence, so the real name is used.
+- **Saved → Ask staff**: the button is in V1, but there is no staff-view frame, so a simple one shows the saved items' Japanese names.
+- **Photo with no barcode**: there's no recognition model, so it opens Q3 Possible match ("scan the barcode to be sure") instead of S2.
+- **Ask staff (P7)**: tapping the Japanese line also speaks it aloud. No visual change.
+- **Onboarding language**: screens stay in English; the choice drives voice recognition.
+- **System keyboards**: the drawn iOS keyboards in H2 and O2b aren't reproduced; the phone's own keyboard appears.
+- **Desktop control panel**: outside the phone frame only, for testing.
+
 ## Files
 
 | File | What it holds |

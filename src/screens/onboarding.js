@@ -66,7 +66,6 @@ export function Language({ params }) {
     <div class="stack-v stagger">${LANGUAGES.map(l => html`<${Option} key=${l} on=${lang === l} onClick=${() => set(l)}>${l}</${Option}>`)}
       ${MORE_LANGUAGES.includes(lang) && html`<${Option} on onClick=${() => {}}>${lang}</${Option}>`}
       <${Option} onClick=${() => setMore(true)}>More languages</${Option}></div>
-    <p class="t-small t-muted" style=${{ marginTop: 16, fontSize: 12 }}>The prototype’s screens stay in English; your language sets voice recognition and Payke’s answers.</p>
     ${more && html`<${Sheet} label="More languages" onClose=${() => setMore(false)}>
       <h2 class="t-hero" style=${{ fontSize: 24, margin: '0 0 16px' }}>More languages</h2>
       <div class="stack-v" style=${{ overflow: 'auto' }}>${MORE_LANGUAGES.map(l => html`<${Option} key=${l} on=${lang === l} onClick=${() => { set(l); setMore(false); }}>${l}</${Option}>`)}</div></${Sheet}>`}
@@ -128,7 +127,6 @@ export function Interests({ params }) {
           <img src=${asset(c.image)} alt="" style=${{ width: '70%', height: '70%', objectFit: 'contain' }} />
           <span style=${{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, background: on ? 'var(--ink)' : '#fff', border: '1px solid #ddd', display: 'grid', placeItems: 'center', color: '#fff' }}>${on && html`<${Icon} name="check" size=${12} color="#fff" />`}</span></span>
         <span style=${{ fontSize: 13 }}>${c.label}</span></button>`; })}</div>
-    <p class="t-small t-muted" style=${{ marginTop: 16, fontSize: 12 }}>Your picks order search results and Home’s suggestions.</p>
   </${Step}>`;
 }
 

@@ -31,8 +31,7 @@ export function Product({ params }) {
         <${GlassIcon} icon="pin" label="Where to find" onClick=${() => app.push('where', { id: p.id })} /></div>
       <div style=${{ marginTop: 14 }}>
         ${p.contains === null ? html`<${AlertBanner} icon="info">Payke can’t check your alerts yet: no ingredient list for this one.</${AlertBanner}>`
-          : hits.length ? html`<${AlertBanner}>Contains ${hits.map(alertLabel).join(' and ').toLowerCase()}, ${hits.length > 1 ? 'two' : 'one'} of your alerts</${AlertBanner}>`
-          : html`<${AlertBanner} icon="check">None of your alerts are listed</${AlertBanner}>`}</div>
+          : hits.length ? html`<${AlertBanner}>Contains ${hits.map(alertLabel).join(' and ').toLowerCase()}, ${hits.length > 1 ? 'two' : 'one'} of your alerts</${AlertBanner}>` : null}</div>
       <div ref=${tabsRef} style=${{ marginTop: 14 }}><${Tabs} value=${tab} onChange=${pickTab} items=${[{ id: 'overview', label: 'Overview' }, { id: 'ingredients', label: 'Ingredients' }, { id: 'how', label: 'How to use' }]} /></div>
       <div key=${tab} class="fade-up" style=${{ paddingTop: 14, minHeight: 360 }}>
         ${tab === 'overview' && html`<p class="t-sub">${p.summary}</p>
@@ -84,11 +83,9 @@ export function Where({ params }) {
             <circle cx=${x + (left ? -12 : 12) + (left ? -0 : 0)} cy=${y + 8} r="2" fill=${stockDot[s.stock]} />
             <text x=${x + (left ? -16 : 16)} y=${y + 10} text-anchor=${left ? 'end' : 'start'} style=${{ font: '400 7px var(--sans)', fill: '#777' }}>${s.name}</text></g>`; })}
       </svg>
-      <div style=${{ display: 'flex', gap: 6, justifyContent: 'center', marginTop: 6 }}>${[['in', 'In stock'], ['low', 'Low stock'], ['out', 'Out of stock'], ['unknown', 'Stock unknown']].map(([k, l]) => html`<span key=${k} class=${`stock ${k}`}>${l}</span>`)}</div>
       <div class="spacer"></div>
       <div key=${sel} class="fade-up" style=${{ borderRadius: 18, overflow: 'hidden', height: 120, margin: '14px 0 12px', position: 'relative' }}>
-        <img src=${asset(store.photo)} alt=${store.name} style=${{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        <span class="chip" style=${{ position: 'absolute', left: 10, bottom: 10, background: 'rgba(255,255,255,.85)' }}>${store.name} · ${store.jp} · ${store.dist} m</span></div>
+        <img src=${asset(store.photo)} alt=${`${store.name}, ${store.dist} m`} style=${{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
     </div>
     <div class="footer" style=${{ gridTemplateColumns: '1fr 1fr' }}>
       <${Button} onClick=${() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.q)}`, '_blank', 'noopener')}>Directions</${Button}>
@@ -123,7 +120,7 @@ export function StaffShow({ params }) {
       <div class="hero-photo" style=${{ aspectRatio: '352 / 230' }}><img src=${asset(p.image)} alt="" /></div>
       <p class="t-body" style=${{ marginTop: 18, fontSize: 15 }}>${p.nameJa}</p>
       ${params.ja ? html`<button class="press" onClick=${() => speakJa(`${p.nameJa}。${params.ja}`) || app.say('Speech isn’t available here')} aria-label="Play the question aloud in Japanese"
-          style=${{ textAlign: 'left', marginTop: 12, display: 'flex', gap: 10, alignItems: 'center' }}><span class="t-hero" lang="ja">${params.ja}</span><${Icon} name="speaker" size=${20} /></button>`
+          style=${{ textAlign: 'left', marginTop: 12 }}><span class="t-hero" lang="ja">${params.ja}</span></button>`
         : html`<p class="t-hero" style=${{ marginTop: 12 }}>${params.en}</p><p class="sources" style=${{ marginTop: 6 }}>Free-text translation is simulated in this prototype</p>`}
       ${params.ja && html`<p class="t-mono" style=${{ marginTop: 6 }}>${params.en}</p>`}
       <${Label} style=${{ margin: '24px 0 8px' }}>Other questions</${Label}>

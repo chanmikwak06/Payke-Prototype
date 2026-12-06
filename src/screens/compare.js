@@ -86,7 +86,6 @@ export function CompareView() {
               outline: r.alert && c !== 'None' && c !== 'Not listed' ? '1.5px solid var(--ink)' : 'none', ...dim(i) }}>
             ${r.bars && html`<span aria-hidden="true" style=${{ position: 'absolute', left: 0, bottom: 0, width: '100%', height: `${(r.bars[i] / max) * 100}%`, background: 'rgba(26,26,26,.07)' }}></span>`}
             <span style=${{ position: 'relative' }}>${r.alert && c !== 'None' && c !== 'Not listed' && html`<${Icon} name="warn" size=${12} /> `}${c}</span></div>`)}</div></div>`; })}</div>
-      ${view === 'diff' && data.same.length > 0 && html`<p class="t-small t-muted" style=${{ marginTop: 18, fontSize: 12 }}>Same on all: ${data.same.map(r => r.cells[0]).join(' · ')}</p>`}
     </div>
     <${AskBar} placeholder=${`Ask about these ${n === 3 ? 'three' : 'two'}`} trailing="more" onTrailing=${() => setMenu(true)}
       onAsk=${q => { app.addHistory({ q, kind: 'compare', label: `Compare · ${n} ${data.kind}` }); app.push('results', { q: `${q} ${data.kind}` }); }} />

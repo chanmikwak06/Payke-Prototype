@@ -66,7 +66,8 @@ export function Scan({ params }) {
     if (!file) return;
     const code = await scanImage(file);
     if (code) return handleCode(code, 'Scanned · photo');
-    app.push('matches', { photo: URL.createObjectURL(file) });
+    const guess = [...PRODUCTS].sort((a, b) => ((app.profile.interests.indexOf(a.category) + 10) % 10) - ((app.profile.interests.indexOf(b.category) + 10) % 10))[0];
+    app.push('results', { q: 'What is this?', possible: guess.id }); // SIMULATED: no image recognition
   };
   const takePhoto = async () => {
     const v = video.current;
@@ -103,7 +104,7 @@ export function Scan({ params }) {
       <button class="press" aria-label="Close scanner" onClick=${() => app.pop()} style=${{ position: 'absolute', top: 14, left: 14, width: 34, height: 34, borderRadius: 17, border: '1.5px solid rgba(255,255,255,.8)', color: '#fff', display: 'grid', placeItems: 'center' }}><${Icon} name="close" size=${16} /></button>
       <span role="status" style=${{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', background: 'rgba(30,30,30,.55)', backdropFilter: 'blur(10px)', color: '#fff', borderRadius: 16, padding: found ? '6px 14px' : '7px 14px', fontSize: 13, textAlign: 'center', whiteSpace: 'nowrap' }}>
         ${found ? html`Found it<br /><span style=${{ font: '400 10px var(--mono)', opacity: .8 }}>${found.code}</span>` : mode === 'photo' ? 'Fit the front of the pack' : cam === 'live' ? 'Point at the barcode' : cam === 'sim' ? 'Test scan (no camera)' : 'Opening camera…'}</span>
-      <span style=${corner('tr', !!found)}></span><span style=${corner('bl', !!found)}></span>
+      <span style=${{ ...corner('tr', !!found), animation: 'corner-tr .5s var(--resolve) both' }}></span><span style=${{ ...corner('bl', !!found), animation: 'corner-bl .5s var(--resolve) both' }}></span>
       ${mode === 'photo' ? html`<button class="press" aria-label="Choose a photo" onClick=${() => fileIn.current.click()} style=${{ position: 'absolute', right: 14, bottom: 14, width: 34, height: 34, borderRadius: 17, border: '1.5px solid rgba(255,255,255,.8)', color: '#fff', display: 'grid', placeItems: 'center' }}><${Icon} name="image" size=${16} /></button>`
         : html`<button class="press" aria-label="Flash" aria-pressed=${torch} onClick=${toggleTorch} style=${{ position: 'absolute', right: 14, bottom: 14, width: 34, height: 34, borderRadius: 17, border: '1.5px solid rgba(255,255,255,.8)', color: torch ? '#000' : '#fff', background: torch ? '#fff' : 'transparent', display: 'grid', placeItems: 'center' }}><${Icon} name="flash" size=${16} /></button>`}
     </div>
@@ -153,12 +154,11 @@ export function ScanType() {
         <span style=${{ font: '400 16px/1 var(--mono)', letterSpacing: '.04em' }}>${code}<span style=${{ animation: 'blink 1s steps(2) infinite' }}>|</span></span>
         <span class="t-mono" style=${{ fontSize: 11 }}>${code.length}/13</span></div>
       <div style=${{ marginTop: 14 }}><${Button} sm disabled=${!(code.length === 8 || code.length === 13)} onClick=${look}>Look up</${Button}></div>
-      <p class="t-small t-muted" style=${{ marginTop: 18, fontSize: 12 }}>Try 4550516474568 (Senka Perfect Whip) or 45019517 (Pocari Sweat).</p>
     </div>
     <div style=${{ background: '#d4d6dc', padding: '8px 6px calc(var(--safe-bottom) + 6px)', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6 }}>
       ${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(k => k === '' ? html`<span key="sp"></span>` : html`<button key=${k} class="press" aria-label=${k === 'del' ? 'Delete' : k}
         onClick=${() => (k === 'del' ? setCode(c => c.slice(0, -1)) : add(k))} style=${{ height: 46, borderRadius: 8, background: k === 'del' ? 'transparent' : '#fff', boxShadow: k === 'del' ? 'none' : '0 1px 0 rgba(0,0,0,.28)', font: '400 22px/1 var(--sys)', display: 'grid', placeItems: 'center' }}>
-        ${k === 'del' ? html`<${Icon} name="chevL" size=${20} />` : k}</button>`)}</div>
+        ${k === 'del' ? html`<img src=${asset('icons/key-delete.svg')} alt="" style=${{ width: 41, height: 39 }} />` : k}</button>`)}</div>
   </${Screen}>`;
 }
 
@@ -183,21 +183,4 @@ export function ScanUnknown({ params }) {
     </div>
     <${AskBar} />
   </${Screen}>`;
-}
-
-// After a photo with no barcode: Payke offers possible matches to pick from (Scenario A). SIMULATED ranking.
-export function Matches({ params }) {
-  const app = useApp(); const open = useOpenProduct();
-  const ranked = [...PRODUCTS].sort((a, b) => (app.profile.interests.indexOf(a.category) + 10) % 10 - (app.profile.interests.indexOf(b.category) + 10) % 10).slice(0, 4);
-  return html`<${Screen} label="Possible matches">
-    <${TopBar} />
-    <div class="body">
-      <div style=${{ display: 'flex', gap: 14, alignItems: 'center', margin: '8px 0 16px' }}>
-        ${params.photo && html`<img src=${params.photo} alt="Your photo" style=${{ width: 64, height: 64, objectFit: 'cover', borderRadius: 14 }} />`}
-        <div><h1 class="t-title">Which one is it?</h1><p class="t-small">No barcode in the photo. Pick the product that matches.</p></div></div>
-      <${Label}>Possible matches</${Label}>
-      <div class="stagger">${ranked.map(p => html`<button key=${p.id} class="prow press" onClick=${() => open(p.id, 'Scanned · photo')}>
-        <${Thumb} p=${p} /><span class="txt"><span class="name">${p.name}</span><span class="t-small">${p.sub}</span><span class="t-mono" style=${{ fontSize: 12 }}>${priceMeta(p)}</span></span></button>`)}</div>
-      <div style=${{ marginTop: 16 }}><${Button} onClick=${() => app.push('scan-type')}>None of these · type the number</${Button}></div>
-    </div></${Screen}>`;
 }

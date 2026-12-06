@@ -119,7 +119,7 @@ export function askAboutProduct(question, productId, profile) {
   }
   if (has(q, 'where', 'find', 'near', 'store', 'buy', 'cheapest')) {
     const best = [...STORES].filter(s => s.stock !== 'out').sort((a, b) => a.factor - b.factor)[0];
-    return { ...base, lead: `Closest with stock: ${best.name}, ${best.dist} m away, about ${yen(p.price * best.factor)}.`,
+    return { ...base, lead: `Best price with stock: ${best.name}, ${best.walk} min walk, about ${yen(Math.round(p.price * best.factor))}.`,
       points: [{ h: 'Prices vary by store', body: 'Drugstores are usually cheapest; convenience stores cost more but open late.' }],
       sources: ['Store listings (illustrative in this prototype)'], next: ['Is it tax-free?', 'Ask staff'], action: 'where' };
   }

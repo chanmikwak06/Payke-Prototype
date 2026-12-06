@@ -166,7 +166,7 @@ export const Tabs = ({ items, value, onChange }) => html`
   <div class="tabs" role="tablist">${items.map(it => html`<button key=${it.id} role="tab" aria-selected=${value === it.id}
     class=${cx('tab', value === it.id && 'on')} onClick=${() => onChange(it.id)}>${it.label}</button>`)}</div>`;
 
-export const AlertBanner = ({ children, icon = 'warn' }) => html`<div class="alert glass glass-sm" role="note"><${Icon} name=${icon} size=${18} /><span>${children}</span></div>`;
+export const AlertBanner = ({ children, icon = 'warn' }) => html`<div class="alert" role="note"><${Icon} name=${icon} size=${24} /><span>${children}</span></div>`;
 
 /* ---------- sheet with drag-to-dismiss (Figma: S2 Quick result, O1a, O2a) ---------- */
 export function Sheet({ onClose, children, full, float, label }) {
@@ -182,16 +182,16 @@ export function Sheet({ onClose, children, full, float, label }) {
 
 /* ---------- glass menu (Figma: E6 · Menu, C · Menu, A1 · Menu) ---------- */
 export function Menu({ items, onClose }) {
-  return html`<div class="scrim" style=${{ background: 'rgba(255,255,255,.55)' }} onClick=${onClose}></div>
+  return html`<div class="scrim" style=${{ background: 'rgba(255,255,255,.6)' }} onClick=${onClose}></div>
     <div class="menu glass" role="menu">${items.map(it => html`<button key=${it.label} role="menuitem" onClick=${() => { onClose(); it.onClick(); }}>
-      <${Icon} name=${it.icon} size=${18} />${it.label}</button>`)}</div>
+      <${Icon} name=${it.icon} size=${24} />${it.label}</button>`)}</div>
     <div style=${{ position: 'absolute', right: 24, bottom: 'calc(var(--safe-bottom) + 8px)', zIndex: 43 }}><${GlassIcon} lg icon="close" label="Close menu" onClick=${onClose} /></div>`;
 }
 
 export function Toast() {
   const { toast } = useApp();
   if (!toast) return null;
-  return html`<div key=${toast.n} class="toast" role="status"><${Icon} name=${toast.text.startsWith('Saved') ? 'bookmarkFill' : 'check'} fill=${toast.text.startsWith('Saved')} size=${16} />${toast.text}</div>`;
+  return html`<div key=${toast.n} class="toast" role="status"><${Icon} name=${toast.text.startsWith('Saved') ? 'bookmarkFill' : 'check'} fill=${toast.text.startsWith('Saved')} size=${24} />${toast.text}</div>`;
 }
 
 export const Label = ({ children, style }) => html`<p class="t-label" style=${style}>${children}</p>`;

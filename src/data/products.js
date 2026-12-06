@@ -123,7 +123,7 @@ export const PRODUCTS = [
     category: 'souvenirs', type: 'Sponge cake', sub: 'Banana custard sponge · Tokyo’s classic gift', size: '8 pcs', price: 1296,
     image: 'products/tokyo-banana.png', looks: ['yellow', 'box', 'banana', 'cake', 'gift', 'red box'],
     summary: 'Fluffy sponge cake filled with banana custard cream, a classic Tokyo souvenir since 1991.',
-    glance: [['Type', 'Sponge cake'], ['Pieces', '8'], ['Energy', '330 kcal / 100 g'], ['Keeps', 'About 7 days']],
+    glance: [['Type', 'Sponge cake'], ['Size', '4, 8 or 12 pcs'], ['Ingredients', 'Not listed'], ['Made by', 'Grapestone']], priceFor: 8,  // E6 619:24313
     tags: ['Souvenir', '8 pcs'],
     contains: null, // no ingredient list yet → the E6 "Missing info" state
     ingredients: null,
@@ -199,12 +199,15 @@ export const usd = yenValue => `$${(yenValue / USD_RATE).toFixed(2)}`;
 export const per10 = p => (p.grams ? Math.round(p.price / p.grams * 10) : null);
 
 // Stores near "you" for Where to find (P5). Positions, stock and prices are illustrative.
+// Stores around you (P5). ILLUSTRATIVE: positions, stock and walk times copied from the Figma P5 example;
+// prices scale the product's typical price by each store's factor (Senka: ¥528 / 538 / 548 / 660 / 715).
+// dx/dy: pin offset from "you" on the 402-wide map; side: which side the price label sits.
 export const STORES = [
-  { id: 'mk', name: 'Matsumoto Kiyoshi', jp: 'マツモトキヨシ', dist: 250, angle: 120, stock: 'in', factor: 1.0, photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Matsumoto Kiyoshi Shibuya' },
-  { id: 'donki', name: 'Don Quijote', jp: 'ドン・キホーテ', dist: 600, angle: 300, stock: 'low', factor: 1.02, photo: 'stores/don-quijote.jpg', q: 'Don Quijote Shibuya' },
-  { id: 'daikoku', name: 'Daikoku Drug', jp: 'ダイコクドラッグ', dist: 650, angle: 35, stock: 'in', factor: 1.04, photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Daikoku Drug Shibuya' },
-  { id: '711', name: '7-Eleven', jp: 'セブン-イレブン', dist: 400, angle: 230, stock: 'unknown', factor: 1.35, photo: 'stores/don-quijote.jpg', q: '7-Eleven Shibuya' },
-  { id: 'loft', name: 'Loft', jp: 'ロフト', dist: 800, angle: 200, stock: 'out', factor: 1.25, photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Shibuya Loft' },
+  { id: 'mk', name: 'Matsumoto Kiyoshi', jp: 'マツモトキヨシ', stock: 'in', factor: 1, walk: 5, dx: 42, dy: 29, side: 'r', photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Matsumoto Kiyoshi Shibuya' },
+  { id: '711', name: '7-Eleven', jp: 'セブン-イレブン', stock: 'low', factor: 715 / 528, walk: 1, dx: -14, dy: -14, side: 'l', photo: 'stores/don-quijote.jpg', q: '7-Eleven Shibuya' },
+  { id: 'daikoku', name: 'Daikoku Drug', jp: 'ダイコクドラッグ', stock: 'out', factor: 548 / 528, walk: 10, dx: 71, dy: -71, side: 'r', photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Daikoku Drug Shibuya' },
+  { id: 'loft', name: 'Loft', jp: 'ロフト', stock: 'in', factor: 660 / 528, walk: 12, dx: -100, dy: 70, side: 'l', photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Shibuya Loft' },
+  { id: 'donki', name: 'Don Quijote', jp: 'ドン・キホーテ', stock: 'unknown', factor: 538 / 528, walk: 14, dx: -100, dy: -108, side: 'r', photo: 'stores/don-quijote.jpg', q: 'Don Quijote Shibuya' },
 ];
 
 // Ask staff (P6/P7): English with the Japanese staff see.
@@ -215,7 +218,7 @@ export const STAFF_QUESTIONS = [
   { en: 'Is there a tester?', ja: 'テスターはありますか？' },
   { en: 'Do you have a smaller size?', ja: '小さいサイズはありますか？' },
   { en: 'Do you have a bigger size?', ja: '大きいサイズはありますか？' },
-  { en: 'Do you have something similar?', ja: '似たものはありますか？' },
+  { en: 'Do you have something similar?', ja: '似ている商品はありますか？' },
 ];
 
 export const CITIES = [

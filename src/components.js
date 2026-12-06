@@ -127,7 +127,7 @@ export function AskBar({ placeholder = 'Ask Payke anything', onAsk, trailing = '
         <span class="timer" aria-live="polite">0:${String(secs).padStart(2, '0')}</span>
         <button class="stop press" aria-label="Stop" onClick=${() => (voiceOn ? voiceOn.onStop() : session.current?.stop?.())}><i></i></button>
         ${voice?.text && html`<span class="sr" aria-live="polite">${voice.text}</span>`}
-      </div>` : html`<form class="askbar glass" onSubmit=${submit}>
+      </div>` : html`<form class="askbar glass" onSubmit=${submit} style=${disabled ? { opacity: .5 } : null}>
         <span class="mark24"><${Icon} name="logo" size=${24} /></span>
         ${typing ? html`<input ref=${inputRef} class="field" value=${text} enterkeyhint="search" aria-label=${placeholder}
             onInput=${e => setText(e.target.value)} onBlur=${() => !text && setTyping(false)} placeholder=${placeholder} />`

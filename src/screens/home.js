@@ -14,7 +14,8 @@ const HINTS = {
 };
 
 // Thinking (H6 / Q0 / A0): one full glass turn, then resolve.
-export async function think(setMode, ms = 2200) { setMode('thinking'); await sleep(ms); }
+// H6 → Q1 after 2.00 s (Figma connection)
+export async function think(setMode, ms = 2000) { setMode('thinking'); await sleep(ms); }
 
 export function Home() {
   const app = useApp(); const { profile } = app;

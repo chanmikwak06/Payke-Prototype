@@ -16,7 +16,7 @@ export function Saved() {
     <${TopBar} />
     <div class="body">
       <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '4px 0 14px' }}>
-        <h1 class="t-title">Saved</h1>${tab === 'saved' && items.length > 0 && html`<${Button} sm onClick=${() => app.push('staff-list')}>Ask staff</${Button}>`}</div>
+        <h1 class="t-title">Saved</h1>${tab === 'saved' && items.length > 0 && html`<${Button} sm onClick=${() => app.push('staff-show', { id: items[0].id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}>`}</div>
       ${(items.length > 0 || app.recent.length > 0) && html`<${Pills} items=${[{ id: 'saved', label: 'Saved' }, { id: 'recent', label: 'Recent' }]} value=${tab} onChange=${setTab} />`}
       <div key=${tab} class="fade-up">
       ${tab === 'saved' && (items.length ? groups.map(([c, ps]) => html`<div key=${c.id}><${Label} style=${{ margin: '20px 0 2px' }}>${c.label} · ${ps.length}</${Label}>
@@ -29,17 +29,4 @@ export function Saved() {
     </div>
     <${AskBar} placeholder=${items.length ? 'Ask about your list' : 'Ask Payke anything'} onAsk=${q => app.push('results', { q })} />
   </${Screen}>`;
-}
-
-// "Ask staff turns the whole list into the staff view": Japanese names, large, for the shop floor.
-export function StaffList() {
-  const app = useApp(); const items = app.saved.map(byId).filter(Boolean);
-  return html`<${Screen} label="Staff view">
-    <${TopBar} close />
-    <div class="body">
-      <p class="t-hero" lang="ja" style=${{ marginTop: 8 }}>これらの商品はありますか？</p>
-      <p class="t-mono" style=${{ marginTop: 4 }}>Do you have these products?</p>
-      <div style=${{ marginTop: 16 }}>${items.map(p => html`<div key=${p.id} class="prow"><${Thumb} p=${p} size=${56} />
-        <span class="txt"><span lang="ja" style=${{ font: '500 17px/24px var(--sans)', whiteSpace: 'normal' }}>${p.nameJa}</span><span class="t-small" style=${{ fontSize: 12 }}>${p.name} · ${p.size}</span></span></div>`)}</div>
-    </div></${Screen}>`;
 }

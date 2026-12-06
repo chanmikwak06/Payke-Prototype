@@ -89,7 +89,7 @@ export function Where({ params }) {
     </div>
     <div class="footer" style=${{ gridTemplateColumns: '1fr 1fr' }}>
       <${Button} onClick=${() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.q)}`, '_blank', 'noopener')}>Directions</${Button}>
-      <${Button} onClick=${() => app.push('staff', { id: p.id })}>Ask staff</${Button}></div>
+      <${Button} onClick=${() => app.push('staff-show', { id: p.id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}></div>
   </${Screen}>`;
 }
 

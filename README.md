@@ -57,17 +57,20 @@ Cosmetic ingredient groups come from the maker's listings or the Figma copy. Pri
 typical Tokyo drugstore prices (guide only). Note: the Figma compare screens call the lavender tube "Skin Aqua
 Moisture Gel"; the photo and barcode are the **Tone Up UV Essence**, so the prototype uses that name.
 
-## Where the prototype differs from Figma, and why
+## Source of truth
 
-The prototype follows Interface Design V2 as drawn. It only departs where a frame didn't exist for something the design asks for, or where the data required it:
+Everything follows the Figma page **Payke — Interface Design V2**:
+- Layout, type, color, icons: exported with the Figma MCP (`get_design_context`, `download_assets`, icon set from 06 Design system).
+- Keyframe motion (S0a opening, O6a/O6b): `get_motion_context`, copied value for value into `src/screens/opening.js`.
+- Screen-to-screen transitions and timers: read from the prototype connections (`use_figma`, read-only) into `src/transitions.js`.
+- Splash: the V2 splash frame plays "Splash Screen_v.4.mp4" (WEEK8 file, supplied by the designer, because Figma can't export video fills) for 2 s, then cuts to S0a.
 
-- **Skin Aqua name**: Figma says "Skin Aqua Moisture Gel"; the photo and barcode are the Tone Up UV Essence, so the real name is used.
-- **Saved → Ask staff**: the button is in V1, but there is no staff-view frame, so a simple one shows the saved items' Japanese names.
-- **Photo with no barcode**: there's no recognition model, so it opens Q3 Possible match ("scan the barcode to be sure") instead of S2.
-- **Ask staff (P7)**: tapping the Japanese line also speaks it aloud. No visual change.
-- **Onboarding language**: screens stay in English; the choice drives voice recognition.
-- **System keyboards**: the drawn iOS keyboards in H2 and O2b aren't reproduced; the phone's own keyboard appears.
-- **Desktop control panel**: outside the phone frame only, for testing.
+Known limits:
+- **Smart Animate between separate screens** runs as a crossfade with the connection's exact duration and easing; per-layer morphs are built where a screen owns them (Home mark, scan corners).
+- **Skin Aqua name**: Figma says "Moisture Gel"; the photo and barcode are the Tone Up UV Essence, so the real name is used.
+- **Photo with no barcode** opens Q3 Possible match (no recognition model).
+- **System keyboards** (H2, O2b) are the phone's own, not the drawn ones.
+- **Subline font**: Figma uses Neue Haas Grotesk Text (not available on the web); Inter Regular stands in, as the design system notes.
 
 ## Files
 

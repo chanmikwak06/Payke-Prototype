@@ -7,7 +7,7 @@ import { byJan, byId, PRODUCTS } from '../data/products.js';
 import { startCamera, stopStream, scanVideo, scanImage, lookupBarcode, validEan, vibrate } from '../services/device.js';
 
 const corner = (pos, tight) => {
-  const base = { position: 'absolute', width: 44, height: 44, borderColor: '#fff', borderStyle: 'solid', transition: 'all .5s var(--overshoot)', pointerEvents: 'none' };
+  const base = { position: 'absolute', width: 44, height: 44, borderColor: '#fff', borderStyle: 'solid', transition: 'all .3s cubic-bezier(0.34,1.4,0.64,1)', pointerEvents: 'none' };
   const inset = tight ? '30%' : '16px';
   return pos === 'tr' ? { ...base, top: tight ? '36%' : 16, right: inset, borderWidth: '5px 5px 0 0', borderTopRightRadius: 14 }
     : { ...base, bottom: tight ? '36%' : 16, left: inset, borderWidth: '0 0 5px 5px', borderBottomLeftRadius: 14 };
@@ -26,6 +26,8 @@ export function Scan({ params }) {
   const [cam, setCam] = useState('idle'); // idle · opening · live · denied · none
   const [found, setFound] = useState(null); // { code, product }
   const [torch, setTorch] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useEffect(() => { if (!found) return setSheetOpen(false); const t = setTimeout(() => setSheetOpen(true), 500); return () => clearTimeout(t); }, [found]);
   const video = useRef(); const stream = useRef(); const scanner = useRef(); const fileIn = useRef();
   const foundRef = useRef(null); foundRef.current = found;
 
@@ -115,7 +117,7 @@ export function Scan({ params }) {
       ${mode === 'barcode' ? html`<button class="link-btn" onClick=${() => app.push('scan-type')}>Type the barcode number</button>` : html`<${Button} onClick=${takePhoto}>Take photo</${Button}>`}
     </div>
     <input ref=${fileIn} type="file" accept="image/*" capture="environment" hidden onChange=${e => fromImage(e.target.files[0])} />
-    ${p && html`<${Sheet} label=${p.name} onClose=${() => setFound(null)}>
+    ${p && sheetOpen && html`<${Sheet} label=${p.name} onClose=${() => setFound(null)}>
       <div style=${{ display: 'flex', gap: 14, alignItems: 'center' }}><${Thumb} p=${p} size=${64} />
         <div><p class="t-body" style=${{ fontSize: 17 }}>${p.name}</p><p class="t-small" style=${{ fontSize: 12 }}>${p.nameJa}</p><p class="t-mono" style=${{ fontSize: 11 }}>${priceMeta(p)}</p></div></div>
       <p class="t-small" style=${{ margin: '14px 0 10px' }}>${p.summary}</p>

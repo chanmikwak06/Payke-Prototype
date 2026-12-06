@@ -76,7 +76,7 @@ export function CompareView() {
       ${(pick !== null || data.verdict) && html`<div class="fade-up" key=${pick} style=${{ display: 'flex', gap: 8, margin: '16px 0 4px', fontSize: 13, lineHeight: '19px', color: 'var(--graphite)' }}>
         <span style=${{ flex: 'none', marginTop: 1 }}><${Icon} name="logo" size=${16} /></span>
         <span>${pick !== null ? `${pickName} it is. If you can’t spot it on the shelf, ask the staff.` : data.verdict}</span></div>`}
-      ${pick !== null && html`<div style=${{ margin: '14px 0 4px' }}><${Button} onClick=${() => app.push('staff', { id: ps[pick].id })}>Ask staff</${Button}></div>`}
+      ${pick !== null && html`<div style=${{ margin: '14px 0 4px' }}><${Button} onClick=${() => app.push('staff-show', { id: ps[pick].id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}></div>`}
       <div style=${{ margin: '16px 0 6px' }}><${Pills} items=${[{ id: 'diff', label: 'Differences' }, { id: 'all', label: 'Everything' }]} value=${view} onChange=${setView} /></div>
       ${view === 'all' && data.same.length > 0 && html`<${Label} style=${{ margin: '18px 0 8px' }}>Same on all ${n === 3 ? 'three' : 'two'}</${Label}>
         ${data.same.map(r => html`<div key=${r.label} class="glass glass-sm" style=${{ borderRadius: 16, padding: '12px', textAlign: 'center', fontSize: 13, color: 'var(--graphite)' }}>${r.cells[0]}</div>`)}`}

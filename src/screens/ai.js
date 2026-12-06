@@ -16,7 +16,7 @@ export function Ask({ params }) {
     let on = true; setAnswer(null); setState('thinking');
     (async () => {
       if (!app.online) { await sleep(400); return on && setAnswer({ offline: true }); }
-      await sleep(2200); if (!on) return;
+      await sleep(1600); if (!on) return; // A0 → A1 after 1.60 s
       const a = askAboutProduct(params.q, p.id, app.profile);
       setState('resolve'); await sleep(250); if (!on) return;
       setAnswer(a); app.addHistory({ q: params.q, productId: p.id, kind: 'product' }); app.addRecent(p.id, 'Asked Payke');

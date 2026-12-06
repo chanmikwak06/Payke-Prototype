@@ -1,11 +1,12 @@
 // Route table: route id → screen component, with the Figma frame it implements.
-import { Splash, Welcome, Language, Trip, Interests, Alerts, Priority, Ready } from './onboarding.js';
+import { Language, Trip, Interests, Alerts, Priority, Ready } from './onboarding.js';
+import { Splash, Welcome } from './opening.js';
 import { Home } from './home.js';
 import { Results } from './search.js';
 import { Scan, ScanType, ScanUnknown } from './scan.js';
 import { Product, Where, Staff, StaffShow } from './product.js';
 import { CompareTray, CompareView } from './compare.js';
-import { Saved, StaffList } from './saved.js';
+import { Saved } from './saved.js';
 import { Ask } from './ai.js';
 import { Profile, History } from './profile.js';
 
@@ -33,7 +34,6 @@ export const ROUTES = {
   compare: { C: CompareTray, label: 'C0 Compare tray', node: '664-2274' },
   'compare-view': { C: CompareView, label: 'C1 Compare', node: '619-23761' },
   saved: { C: Saved, label: 'V1 Saved', node: '619-24049' },
-  'staff-list': { C: StaffList, label: 'Saved · staff view', node: '619-24049' },
   ask: { C: Ask, label: 'A1 Payke AI', node: '619-24142', defaults: { id: 'senka-perfect-whip', q: 'Is it OK for sensitive skin?' } },
   profile: { C: Profile, label: 'R1 Profile', node: '619-24185' },
   history: { C: History, label: 'R1e History', node: '665-2216' },

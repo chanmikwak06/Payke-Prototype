@@ -5,50 +5,65 @@ import { html, useState, useEffect, useRef, useLayoutEffect, cx } from './lib.js
 import { AppProvider, useApp } from './store.js';
 import { Toast, preloadSvgs } from './components.js';
 import { ROUTES, figmaUrl } from './screens/index.js';
+import { frames } from './transitions.js';
 
 const keyOf = (e, i) => `${i}:${e.name}`;
-function ScreenView({ entry, className, style }) {
+function ScreenView({ entry, className, style, refEl }) {
   const r = ROUTES[entry.name] || ROUTES.home;
   const params = { ...(r.defaults || {}), ...entry.params };
-  return html`<div class=${cx('screen', className)} style=${style}><${r.C} params=${params} /></div>`;
+  return html`<div ref=${refEl} class=${cx('screen', className)} style=${style}><${r.C} params=${params} /></div>`;
 }
 
 function Stack() {
   const app = useApp(); const { stack, motion } = app;
-  const prev = useRef(stack); const [leaving, setLeaving] = useState(null); const [animating, setAnimating] = useState(false);
-  const [drag, setDrag] = useState(null); const startX = useRef(null); const root = useRef();
+  const prev = useRef(stack); const [out, setOut] = useState(null); // the screen leaving (push) or being popped
+  const [drag, setDrag] = useState(null); const startX = useRef(null);
+  const root = useRef(), topRef = useRef(), outRef = useRef();
 
   useLayoutEffect(() => {
-    if (motion.n === 0) return;
+    if (!motion.n) return;
     const old = prev.current; prev.current = stack;
-    if (motion.type === 'pop' || motion.type === 'sheet-pop') {
-      const e = old[old.length - 1];
-      setLeaving({ entry: e, key: keyOf(e, old.length - 1) + ':out', cls: motion.type === 'pop' ? 'anim-pop-out' : 'anim-sheet-out' });
-      const t = setTimeout(() => { setLeaving(null); root.current?.style.removeProperty('--drag-x'); }, 470); return () => clearTimeout(t);
-    }
-    setAnimating(true); const t = setTimeout(() => setAnimating(false), 520); return () => clearTimeout(t);
+    const oldTop = old[old.length - 1], oldKey = keyOf(oldTop, old.length - 1);
+    if (oldKey === keyOf(stack[stack.length - 1], stack.length - 1)) return;
+    if (!motion.trans || motion.trans.type === 'instant' || matchMedia('(prefers-reduced-motion: reduce)').matches) return setOut(null);
+    setOut({ entry: oldTop, key: oldKey, back: motion.kind === 'pop', trans: motion.trans, n: motion.n });
   }, [motion.n]);
 
-  // edge swipe back
+  // Play the Figma transition: entering + underneath keyframes, exact duration and easing.
+  useLayoutEffect(() => {
+    if (!out) return;
+    const [enterK, underK] = frames(out.trans.type, out.back);
+    const opt = { duration: out.trans.dur, easing: out.trans.ease, fill: 'both' };
+    const anims = [];
+    const a = (el, k) => el && k && anims.push(el.animate(k, opt));
+    if (out.back) { a(outRef.current, enterK); a(topRef.current, underK); } else { a(topRef.current, enterK); a(outRef.current, underK); }
+    let live = true;
+    Promise.all(anims.map(x => x.finished)).catch(() => {}).then(() => { if (!live) return; anims.forEach(x => x.cancel()); setOut(null); });
+    return () => { live = false; anims.forEach(x => x.cancel()); };
+  }, [out && out.n]);
+
+  // iOS edge swipe back (system gesture)
   const top = stack[stack.length - 1], under = stack[stack.length - 2];
-  const canSwipe = stack.length > 1 && !top.sheet && !['ob-ready', 'splash'].includes(top.name);
-  const onDown = e => { if (!canSwipe) return; const r = root.current.getBoundingClientRect(); if (e.clientX - r.left < 22) { startX.current = e.clientX; } };
-  const onMove = e => { if (startX.current == null) return; const scale = root.current.getBoundingClientRect().width / root.current.offsetWidth; setDrag(Math.max(0, (e.clientX - startX.current) / scale)); };
+  const canSwipe = stack.length > 1 && !['ob-ready', 'splash', 'welcome'].includes(top.name);
+  const scale = () => root.current.getBoundingClientRect().width / root.current.offsetWidth;
+  const onDown = e => { if (canSwipe && e.clientX - root.current.getBoundingClientRect().left < 22) startX.current = e.clientX; };
+  const onMove = e => { if (startX.current != null) setDrag(Math.max(0, (e.clientX - startX.current) / scale())); };
   const onUp = () => {
     if (startX.current == null) return; startX.current = null;
-    const w = root.current.offsetWidth;
-    if (drag > w * 0.33) { root.current.style.setProperty('--drag-x', drag + 'px'); setDrag(null); app.pop(); } else setDrag(null);
+    const w = root.current.offsetWidth, d = drag || 0;
+    if (d > w * 0.33) {
+      topRef.current?.animate([{ transform: `translateX(${d}px)` }, { transform: 'translateX(100%)' }], { duration: 220, easing: 'cubic-bezier(0.32,0.72,0,1)', fill: 'forwards' })
+        .finished.then(() => { setDrag(null); app.pop('none'); });
+    } else setDrag(null);
   };
 
-  const pushing = animating && motion.type === 'push', sheeting = animating && motion.type === 'sheet';
-  const topCls = !animating ? '' : motion.type === 'push' ? 'anim-push edge-shadow' : motion.type === 'sheet' ? 'anim-sheet' : motion.type === 'fade' ? 'anim-fade' : '';
-  const showUnder = under && (pushing || sheeting || drag != null);
+  const outView = out && html`<${ScreenView} key=${out.key} entry=${out.entry} className="is-under" refEl=${outRef} />`;
   return html`<div class="stack" ref=${root} onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onUp} onPointerCancel=${onUp}>
-    ${showUnder && html`<${ScreenView} key=${keyOf(under, stack.length - 2)} entry=${under} className=${cx('is-under', pushing && 'anim-push-under')}
-      style=${drag != null ? { transform: `translateX(${-28 + (drag / 402) * 28}%)` } : undefined} />`}
-    ${leaving && html`<${ScreenView} key=${leaving.key} entry=${leaving.entry} className=${cx(leaving.cls, 'is-under', leaving.cls === 'anim-pop-out' && 'edge-shadow')} />`}
-    <${ScreenView} key=${keyOf(top, stack.length - 1)} entry=${top} className=${cx(topCls, leaving && leaving.cls === 'anim-pop-out' && 'anim-pop-under', drag != null && 'dragging edge-shadow')}
+    ${drag != null && under && !out && html`<${ScreenView} key=${keyOf(under, stack.length - 2)} entry=${under} className="is-under" style=${{ transform: `translateX(${-28 + (drag / 402) * 28}%)` }} />`}
+    ${out && !out.back && outView}
+    <${ScreenView} key=${keyOf(top, stack.length - 1)} entry=${top} refEl=${topRef} className=${drag != null ? 'dragging edge-shadow' : ''}
       style=${drag != null ? { transform: `translateX(${drag}px)` } : undefined} />
+    ${out && out.back && outView}
     <${Toast} />
   </div>`;
 }

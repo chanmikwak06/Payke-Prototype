@@ -1,8 +1,8 @@
-// Onboarding survey · prototype_v.2 (Figma section 619:25098): Splash → O0 Welcome → O1–O5 → O6 Ready → Home.
+// Onboarding survey · prototype_v.2 (Figma section 619:25098): O1–O5 → O6 Ready → Home. Splash and Welcome are in opening.js.
 // The same step screens are reused from Profile with { edit: true } (R1a–R1d): footer says Done, no Skip.
 import { html, useState, useEffect, asset, cx } from '../lib.js';
 import { useApp } from '../store.js';
-import { Screen, TopBar, Button, Icon, PaykeMark, Sheet, Label } from '../components.js';
+import { Screen, TopBar, Button, Icon, Sheet, Label } from '../components.js';
 import { CATEGORIES, ALERTS, PRIORITIES, CITIES, LANGUAGES, MORE_LANGUAGES } from '../data/products.js';
 
 const STEPS = ['ob-language', 'ob-trip', 'ob-interests', 'ob-alerts', 'ob-priority'];
@@ -36,28 +36,6 @@ function Step({ step, edit, title, children, canContinue = true, onContinue, fin
 const Option = ({ on, onClick, children, sub }) => html`<button class=${cx('btn glass press')} aria-pressed=${on} onClick=${onClick}
   style=${{ height: 52, justifyContent: 'space-between', fontSize: 15, borderRadius: 26, background: on ? '#fff' : undefined }}>
   <span style=${{ textAlign: 'left' }}>${children}${sub && html`<br /><span class="t-small t-muted" style=${{ fontSize: 12 }}>${sub}</span>`}</span>${on && html`<${Icon} name="checkFig" size=${18} />`}</button>`;
-
-export function Splash() {
-  const app = useApp();
-  useEffect(() => { const t = setTimeout(() => app.replace('welcome'), 2100); return () => clearTimeout(t); }, []);
-  return html`<${Screen} label="Payke"><div class="spacer"></div><div class="center-col fade-up"><${PaykeMark} state="idle" /></div><div class="spacer"></div></${Screen}>`;
-}
-
-export function Welcome() {
-  const app = useApp();
-  return html`<${Screen} label="Welcome">
-    <div style=${{ height: 52, display: 'flex', alignItems: 'center', gap: 8, padding: '0 24px', font: '600 18px/1 var(--sans)' }}><${Icon} name="logo" size=${22} />Payke</div>
-    <div class="body no-pad-b">
-      <h1 class="t-hero fade-up" style=${{ fontSize: 34, lineHeight: '40px', margin: '32px 0 12px' }}>Explore more.<br />Guess less.</h1>
-      <p class="t-sub fade-up">Scan, understand and compare products anywhere you travel — in your language.</p>
-      <img src=${asset('onboarding/welcome-collage.png')} alt="Japanese products framed by the Payke mark" class="fade-up" style=${{ width: 190, margin: '48px auto 0' }} />
-    </div>
-    <div class="footer">
-      <${Button} onClick=${() => app.push('ob-language')}>Get started</${Button}>
-      <${Button} onClick=${() => { app.setOnboarded(true); app.reset('scan'); }}>Scan a product</${Button}>
-      <button class="link-btn" onClick=${() => { app.setOnboarded(true); app.reset('home'); app.say('Signed in (simulated)'); }}>I already have an account</button>
-    </div></${Screen}>`;
-}
 
 export function Language({ params }) {
   const app = useApp(); const [lang, setLang] = useState(app.profile.language); const [more, setMore] = useState(false);

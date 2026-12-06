@@ -1,6 +1,7 @@
 // App state: the traveler's profile (from onboarding), Saved, Recent, Compare tray, Payke AI history,
 // and a navigation stack (push / pop / replace) that drives the screen transitions.
 import { html, createContext, useContext, useState, useEffect, useCallback, useRef, persist } from './lib.js';
+import { transitionFor, DEFAULT_TRANSITION } from './transitions.js';
 
 const DEFAULT_PROFILE = {
   language: 'English', city: 'Tokyo', country: 'Japan',
@@ -53,7 +54,7 @@ export function AppProvider({ children }) {
 
   const first = routeFromHash() || { name: onboarded ? 'home' : 'splash', params: {} };
   const [stack, setStack] = useState(first.name === 'home' ? [first] : [{ name: 'home', params: {} }, first].filter((s, i, a) => i === 0 || s.name !== 'home'));
-  const [motion, setMotion] = useState({ type: 'none', n: 0 });
+  const [motion, setMotion] = useState({ kind: 'none', trans: null, n: 0 });
   const [toast, setToast] = useState(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [forceOffline, setForceOffline] = useState(false);
@@ -71,20 +72,22 @@ export function AppProvider({ children }) {
     window.history.replaceState(null, '', `#/${top.name}${id}`);
   }, [top]);
 
-  const go = useCallback((type, fn) => { setMotion(m => ({ type, n: m.n + 1 })); setStack(fn); }, []);
+  // Each stack entry remembers the Figma transition it arrived with; Back plays it in reverse.
+  const go = useCallback((kind, trans, fn) => { setMotion(m => ({ kind, trans, n: m.n + 1 })); setStack(fn); }, []);
+  const topName = stack[stack.length - 1]?.name;
   const nav = {
-    push: (name, params = {}) => go('push', s => [...s, { name, params }]),
-    sheet: (name, params = {}) => go('sheet', s => [...s, { name, params, sheet: true }]),
-    pop: () => go(stack[stack.length - 1]?.sheet ? 'sheet-pop' : 'pop', s => (s.length > 1 ? s.slice(0, -1) : s)),
-    replace: (name, params = {}) => go('fade', s => [...s.slice(0, -1), { name, params }]),
-    reset: (name = 'home', params = {}) => go('fade', () => (name === 'home' ? [{ name, params }] : [{ name: 'home', params: {} }, { name, params }])),
-    popTo: name => go('pop', s => { const i = s.map(x => x.name).lastIndexOf(name); return i >= 0 ? s.slice(0, i + 1) : s; }),
+    push: (name, params = {}) => { const trans = transitionFor(topName, name); go('push', trans, s => [...s, { name, params, trans }]); },
+    sheet: (name, params = {}) => { const trans = transitionFor(topName, name); go('push', trans, s => [...s, { name, params, trans }]); },
+    pop: type => go('pop', type === 'none' ? { type: 'instant', dur: 0 } : stack[stack.length - 1]?.trans || DEFAULT_TRANSITION, s => (s.length > 1 ? s.slice(0, -1) : s)),
+    replace: (name, params = {}, type) => { const trans = type === 'none' ? { type: 'instant', dur: 0 } : transitionFor(topName, name); go('push', trans, s => [...s.slice(0, -1), { name, params, trans }]); },
+    reset: (name = 'home', params = {}) => { const trans = transitionFor(topName, name); go('push', trans, () => (name === 'home' ? [{ name, params, trans }] : [{ name: 'home', params: {} }, { name, params, trans }])); },
+    popTo: name => go('pop', stack[stack.length - 1]?.trans || DEFAULT_TRANSITION, s => { const i = s.map(x => x.name).lastIndexOf(name); return i >= 0 ? s.slice(0, i + 1) : s; }),
   };
 
-  const say = (text, action) => {
+  const say = (text, action, ms = 2600) => {
     clearTimeout(toastTimer.current);
     setToast({ text, action, n: Date.now() });
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
+    toastTimer.current = setTimeout(() => setToast(null), ms);
   };
 
   const app = {
@@ -95,7 +98,7 @@ export function AppProvider({ children }) {
     toggleSave(id) {
       const has = saved.includes(id);
       setSaved(s => (has ? s.filter(x => x !== id) : [id, ...s]));
-      say(has ? 'Removed from your list' : 'Saved to your list');
+      say(has ? 'Removed from your list' : 'Saved to your list', null, 1600); // P1c → P1 after 1.60 s
     },
     addRecent(id, how) { setRecent(r => [{ id, how, at: Date.now() }, ...r.filter(x => !(x.id === id && Date.now() - x.at < 6e4))].slice(0, 40)); },
     addHistory(entry) { setHistory(hs => [{ ...entry, at: Date.now() }, ...hs].slice(0, 60)); },

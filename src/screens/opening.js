@@ -1,0 +1,114 @@
+// Splash · launch (→ S0a Discover → O0 Welcome), Figma 619:26706, and
+// S0a Opening · Discover (A5 on v.2 Welcome), Figma 619:26828 → O0 Welcome, Figma 619:25102.
+// Layout and motion are copied from Figma (get_design_context + get_motion_context). Do not tweak values here;
+// change them in Figma and re-export.
+import { html, useEffect, useRef, asset, reducedMotion } from '../lib.js';
+import { animate } from 'motion';
+import { useApp } from '../store.js';
+import { Screen, Button } from '../components.js';
+
+/* ---------- Splash: the "Splash video · v4" fill, full bleed under the status bar ---------- */
+// Figma connection: Splash (frame) · AFTER_TIMEOUT 2 s → S0a Opening · Discover · instant
+export function Splash() {
+  const app = useApp();
+  useEffect(() => { const t = setTimeout(() => app.replace('welcome', { opening: true }, 'none'), 2000); return () => clearTimeout(t); }, []);
+  return html`<${Screen} label="Payke">
+    <video src=${asset('splash/splash-v4.mp4')} autoplay muted playsinline preload="auto"
+      style=${{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#fff' }} aria-label="Payke"></video>
+  </${Screen}>`;
+}
+
+/* ---------- S0a Opening · Discover: one 2.98 s timeline (Figma timelineCohort, loopMode loop in the editor) ---------- */
+const T = 2.98;
+const EXPO = [0.16, 1, 0.3, 1];   // Figma easing (Resolve)
+const IOS = [0.32, 0.72, 0, 1];   // Figma easing (iOS)
+const fade = (t0, t1) => ['opacity', [0, 0, 1, 1], [0, t0, t1, 1], ['linear', 'easeOut', 'linear']];
+const rise = (dist, t0, t1) => ['y', [dist, dist, 0, 0], [0, t0, t1, 1], ['linear', EXPO, 'linear']];
+const drop = (o0, o1, y1, y2, y3) => [fade(o0, o1), ['y', [-480, -480, 0, -12, 0, 0], [0, o0, y1, y2, y3, 1], ['linear', 'easeIn', 'easeOut', 'easeIn', 'linear']]];
+const word = (a, b, c, d) => [['y', [120, 120, 0, 0, -120, -120], [0, a, b, c, d, 1], ['linear', EXPO, 'linear', 'easeIn', 'linear']]];
+const GT = [0, 0.0322, 0.1477, 0.4349, 0.5369, 0.5503, 0.698, 1];
+const GE = ['linear', EXPO, 'linear', EXPO, 'linear', IOS, 'linear'];
+const glyphScale = ['scale', [0.73, 0.73, 0.66, 0.66, 1, 1], [0, 0.4349, 0.5369, 0.5503, 0.698, 1], ['linear', EXPO, 'linear', IOS, 'linear']];
+
+const TRACKS = {
+  logo: [['opacity', [0, 0, 1, 1], [0, 0.6497, 0.755, 1], ['linear', 'easeOut', 'linear']]],
+  headline: [fade(0.6846, 0.8154), rise(20, 0.6846, 0.8658)],
+  subline: [fade(0.7517, 0.8809), rise(12, 0.7517, 0.9362)],
+  matcha: drop(0.596, 0.6094, 0.7114, 0.7517, 0.7919),
+  glyphR: [glyphScale, ['x', [-10.91, -10.91, 80.09, 80.09, 105.51, 105.51, 0, 0], GT, GE], ['y', [-24.89, -24.89, 7.11, 7.11, 8.31, 8.31, 0, 0], GT, GE]],
+  glyphL: [glyphScale, ['x', [10.91, 10.91, -80.09, -80.09, -105.51, -105.51, 0, 0], GT, GE], ['y', [-34.11, -34.11, -2.11, -2.11, -3.31, -3.31, 0, 0], GT, GE]],
+  sl1200: drop(0.6336, 0.647, 0.7584, 0.7987, 0.8389),
+  rabbit: drop(0.5772, 0.5906, 0.6899, 0.7282, 0.7685),
+  melano: drop(0.6711, 0.6846, 0.8054, 0.8456, 0.8859),
+  fino: drop(0.6148, 0.6282, 0.7349, 0.7752, 0.8154),
+  banana: drop(0.6523, 0.6658, 0.7819, 0.8221, 0.8624),
+  start: [fade(0.7785, 0.9077), ['y', [12, 12, 0, 0], [0, 0.7785, 0.9631, 1], ['linear', EXPO, 'linear']]],
+  scan: [fade(0.8054, 0.9346), ['y', [12, 12, 0, 0], [0, 0.8054, 0.9899, 1], ['linear', EXPO, 'linear']]],
+  link: [fade(0.8322, 0.9379), ['y', [8, 8, 0, 0], [0, 0.8322, 0.9832, 1], ['linear', EXPO, 'linear']]],
+  w1: word(0.0322, 0.1342, 0.1664, 0.247),
+  w2: word(0.1664, 0.2685, 0.3007, 0.3812),
+  w3: word(0.3007, 0.4027, 0.4349, 0.5154),
+  w4: [['opacity', [1, 1, 0, 0], [0, 0.5503, 0.604, 1], ['linear', 'easeIn', 'linear']], ['scale', [0.72, 0.72, 0.5, 0.5], [0, 0.5503, 0.6174, 1], ['linear', 'easeIn', 'linear']],
+    ['y', [120, 120, 0, 0], [0, 0.4349, 0.5369, 1], ['linear', EXPO, 'linear']]],
+};
+// Headline text animation (Figma: per character, left → right, 18 px up + fade, stagger 24.66 ms, 82.19 ms each, Resolve easing)
+const CHAR = { stagger: 0.02466, dur: 0.08219, from: 0.6846 * T };
+
+// Collage inside "Payke logo" (179.48 × 183), positions from Figma
+const PIECES = [
+  ['matcha', 'opening/matcha.png', { left: '15.6%', right: '45.37%', top: 17, aspectRatio: '1' }, 'cover'],
+  ['glyphR', 'opening/glyph-right.svg', { top: 0, right: '0.22%', bottom: '18.67%', left: '45.04%' }],
+  ['glyphL', 'opening/glyph-left.svg', { top: '18.67%', right: '45.26%', bottom: 0, left: 0 }],
+  ['sl1200', 'opening/s-l1200.png', { left: '69.65%', right: '9.45%', top: 74, aspectRatio: '80 / 148' }, 'crop', { height: '100%', left: '-43.75%', width: '185%', top: 0 }],
+  ['rabbit', 'opening/white-rabbit.png', { left: '56.6%', right: '17.06%', top: -12, aspectRatio: '91.596 / 123.18', mixBlendMode: 'multiply' }, 'contain'],
+  ['melano', 'opening/melano-cc-cream.png', { left: '-2.79%', right: '80.81%', top: 44, aspectRatio: '2306 / 4096' }, 'cover'],
+  ['fino', 'opening/fino.png', { left: '20.62%', right: '55.52%', top: 121, aspectRatio: '83 / 86' }, 'crop', { height: '157.85%', left: '-33.73%', top: '-58.14%', width: '163.56%' }],
+  ['banana', 'opening/banana-milk.png', { left: '78.56%', right: '0.54%', top: 31, aspectRatio: '80 / 148', mixBlendMode: 'multiply' }, 'contain'],
+];
+
+const HEADLINE = ['Explore more.', 'Guess less.'];
+
+export function Welcome({ params }) {
+  const app = useApp(); const root = useRef();
+  useEffect(() => {
+    if (!params.opening || reducedMotion()) return;
+    const q = k => root.current.querySelector(`[data-k="${k}"]`);
+    const runs = [];
+    for (const [k, tracks] of Object.entries(TRACKS)) {
+      const el = q(k); if (!el) continue;
+      for (const [prop, values, times, ease] of tracks) runs.push(animate(el, { [prop]: values }, { duration: T, times, ease }));
+    }
+    root.current.querySelectorAll('[data-char]').forEach((el, i) => {
+      runs.push(animate(el, { opacity: [0, 1], y: [18, 0] }, { duration: CHAR.dur, delay: CHAR.from + i * CHAR.stagger, ease: EXPO }));
+    });
+    return () => runs.forEach(r => r.stop?.());
+  }, []);
+  const opening = params.opening && !reducedMotion();
+  let n = 0;
+  return html`<${Screen} label="Welcome">
+    <div ref=${root} style=${{ display: 'flex', flexDirection: 'column', flex: 1, position: 'relative' }}>
+      <div style=${{ height: 52, display: 'flex', alignItems: 'center', padding: '0 24px', flex: 'none' }}>
+        <img data-k="logo" src=${asset('opening/payke-logo-horizontal.svg')} alt="Payke" style=${{ width: 82.853, height: 26 }} /></div>
+      <div style=${{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, padding: '32px 24px 16px', position: 'relative' }}>
+        <h1 data-k="headline" style=${{ margin: 0, font: '500 40px/44px var(--sans)', letterSpacing: '-0.4px', color: 'var(--ink)' }}>
+          ${HEADLINE.map((line, li) => html`<span key=${li} style=${{ display: 'block' }}>${opening ? [...line].map(ch => (ch === ' ' ? ' ' : html`<span key=${n} data-char=${n++} style=${{ display: 'inline-block' }}>${ch}</span>`)) : line}</span>`)}</h1>
+        <p data-k="subline" style=${{ margin: 0, fontSize: 17, lineHeight: 1.35, fontWeight: 400, color: 'var(--graphite)' }}>Scan, understand and compare products anywhere you travel — in your language.</p>
+        <div style=${{ height: 28 }}></div>
+        <div aria-hidden="true" style=${{ position: 'absolute', left: 110.46, top: 260, width: 179.481, height: 183 }}>
+          ${PIECES.map(([k, src, box, fit, crop]) => html`<div key=${k} data-k=${k} style=${{ position: 'absolute', ...box }}>
+            ${fit === 'crop' ? html`<div style=${{ position: 'absolute', inset: 0, overflow: 'hidden' }}><img src=${asset(src)} alt="" style=${{ position: 'absolute', maxWidth: 'none', ...crop }} /></div>`
+              : html`<img src=${asset(src)} alt="" style=${{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: fit || 'fill', maxWidth: 'none' }} />`}</div>`)}
+        </div>
+      </div>
+      <div style=${{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 24px calc(var(--safe-bottom) + 8px)' }}>
+        <div data-k="start"><${Button} onClick=${() => app.push('ob-language')}>Get started</${Button}></div>
+        <div data-k="scan"><${Button} onClick=${() => { app.setOnboarded(true); app.reset('scan'); }}>Scan a product</${Button}></div>
+        <button data-k="link" class="link-btn" style=${{ font: '500 15px/20px var(--sans)', color: 'var(--graphite)' }}
+          onClick=${() => { app.setOnboarded(true); app.reset('home'); app.say('Signed in (simulated)'); }}>I already have an account</button>
+      </div>
+      ${opening && html`<div aria-hidden="true" style=${{ position: 'absolute', left: -1, top: 406 - 62, width: 402, height: 120, overflow: 'hidden', font: '500 72px/84px var(--sans)', letterSpacing: '-1.44px', textAlign: 'center', pointerEvents: 'none' }}>
+        ${[['w1', '発見', 'Noto Sans JP'], ['w2', '발견', 'Noto Sans KR'], ['w3', '發現', 'Noto Sans TC'], ['w4', 'Discover', 'Inter']].map(([k, t, f]) => html`
+          <p key=${k} data-k=${k} lang=${{ w1: 'ja', w2: 'ko', w3: 'zh-Hant', w4: 'en' }[k]} style=${{ position: 'absolute', left: 0, right: 0, top: 18, margin: 0, fontFamily: `"${f}", var(--sans)` }}>${t}</p>`)}</div>`}
+    </div>
+  </${Screen}>`;
+}

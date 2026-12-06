@@ -139,7 +139,7 @@ img { display: block; max-width: 100%; }
 .link-btn { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--ink); width: 100%; }
 
 /* ---------- top bar ---------- */
-.topbar { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; position: relative; z-index: 5; }
+.topbar { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; position: relative; z-index: 5; }
 .topbar .center { position: absolute; left: 50%; transform: translateX(-50%); }
 .back { width: 44px; height: 44px; display: grid; place-items: center; }
 .back > span { width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; }
@@ -151,6 +151,7 @@ img { display: block; max-width: 100%; }
 .footer { flex: none; padding: 12px var(--gutter) calc(var(--safe-bottom) + 8px); display: grid; gap: 12px; background: linear-gradient(to top, #fff 70%, rgba(255,255,255,0)); position: relative; z-index: 4; }
 
 /* ---------- ask bar (pk/ask-bar) ---------- */
+.askbar-layer .askrow { pointer-events: auto; }
 .askrow { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--safe-bottom) + 8px); display: flex; gap: 12px; z-index: 10; }
 .askbar { flex: 1; min-width: 0; height: 56px; border-radius: 28px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 16px; overflow: hidden; }
 .askbar .mark24 { width: 24px; height: 24px; flex: none; }
@@ -178,9 +179,9 @@ img { display: block; max-width: 100%; }
 .mark .ink [id="Ink R"], .mark .glass-top [id="Glass R"] { transform: translateX(var(--part)); }
 .mark .glass-bottom [id="Glass L"] { transform: translateX(calc(var(--part) * -0.2735)); }  /* that layer's viewBox is 32, not 117 */
 .mark .glass-bottom [id="Glass R"] { transform: translateX(calc(var(--part) * 0.2735)); }
-.mark.is-listening { --part: 28px; }
+.mark.is-listening { --part: 25px; }  /* H3: halves 147→122 / 196→221 */
 .mark.is-listening [id="Ink L"], .mark.is-listening [id="Ink R"], .mark.is-listening [id="Glass L"], .mark.is-listening [id="Glass R"] { transition-duration: .4s; transition-timing-function: var(--breath); transition-delay: .3s; }
-.mark.is-column { --part: 118px; }
+.mark.is-column { --part: 123px; }  /* H2/H4: halves to x 24 / 319 */
 .mark.is-column [id="Ink L"], .mark.is-column [id="Ink R"], .mark.is-column [id="Glass L"], .mark.is-column [id="Glass R"] { transition: transform .45s cubic-bezier(.32,.72,0,1); }
 /* idle · light sweep: highlight travels top → bottom across the glass, 1.6 s breath + 0.3 s hold */
 .mark .sweep { position: absolute; left: 31.5px; top: 31.5px; width: 117px; height: 117px; pointer-events: none; overflow: hidden;
@@ -200,7 +201,7 @@ img { display: block; max-width: 100%; }
 }
 .mark.is-resolve .glass-layer { transition: transform .6s var(--resolve); transform: rotate(0); }
 /* listening · four light bars between the parted strokes */
-.mark .bars { position: absolute; left: 50%; top: 50%; display: flex; gap: 5px; align-items: center; transform: translate(-50%, -50%); height: 40px; }
+.mark .bars { position: absolute; left: 50%; top: 50%; display: flex; gap: 8px; align-items: center; transform: translate(-50%, -50%); height: 40px; }
 .mark .bars i { width: 5px; border-radius: 3px; height: 6px; transform: scaleY(0); transition: height .24s var(--breath), transform .4s var(--breath) .3s; }
 .mark.is-listening .bars i { transform: scaleY(1); }
 .mark .bars i:nth-child(1) { background: var(--yellow); } .mark .bars i:nth-child(2) { background: var(--red); }
@@ -213,13 +214,14 @@ img { display: block; max-width: 100%; }
 }
 
 /* ---------- lists, rows ---------- */
-.prow { display: flex; gap: 14px; align-items: center; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.prow { display: flex; gap: 16px; align-items: center; width: 100%; padding: 12px 0; border-bottom: 1px solid #f0f0f0; text-align: left; }  /* Figma Row: py12 gap16, tile 72 */
 .prow:last-child { border-bottom: 0; }
-.thumb { width: 52px; height: 52px; border-radius: 10px; background: var(--paper); display: grid; place-items: center; flex: none; overflow: hidden; }
-.thumb img { width: 80%; height: 80%; object-fit: contain; }
+.thumb { width: 72px; height: 72px; border-radius: 16px; background: var(--paper); display: grid; place-items: center; flex: none; overflow: hidden; }
+.thumb img { width: 77.8%; height: 77.8%; object-fit: contain; }  /* 56 in 72 */
 .prow .txt { min-width: 0; flex: 1; display: grid; gap: 2px; }
 .prow .txt > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prow .name { font: 500 15px/20px var(--sans); }
+.prow .name { font: 500 16px/22px var(--sans); }
+.prow .txt > .t-small { font-size: 14px; line-height: 22px; color: var(--graphite); }
 .prow .note { font-size: 12px; line-height: 16px; color: var(--graphite); display: flex; gap: 4px; align-items: center; }
 .lrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px 0; border-bottom: 1px solid var(--line); font: 500 15px/20px var(--sans); text-align: left; }
 .lrow .val { margin-left: auto; font: 400 13px/18px var(--sans); color: var(--graphite); text-align: right; }
@@ -227,9 +229,9 @@ img { display: block; max-width: 100%; }
 .lrow:last-child { border-bottom: 0; }
 
 /* ---------- pills, tabs, chips ---------- */
-.pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; margin: 0 calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); }
+.pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; margin: 0 calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); }
 .pills::-webkit-scrollbar { display: none; }
-.pill { height: 36px; padding: 0 14px; border-radius: 18px; font: 500 14px/20px var(--sans); white-space: nowrap; flex: none; display: inline-flex; align-items: center; gap: 6px; transition: background .25s, color .25s; }
+.pill { height: 36px; padding: 0 14px; border-radius: 18px; font: 500 15px/20px var(--sans); white-space: nowrap; flex: none; display: inline-flex; align-items: center; gap: 6px; transition: background .25s, color .25s; }
 .pill.on { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: none; }
 .tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 3; }
 .tab { padding: 12px 0 10px; font: 500 14px/20px var(--sans); color: var(--muted); border-bottom: 1.5px solid transparent; margin-bottom: -1px; }
@@ -265,7 +267,7 @@ img { display: block; max-width: 100%; }
 .spacer { flex: 1; }
 .stack-v { display: grid; gap: 12px; }
 .center-col { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.sources { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.sources { font: 500 12px/16px var(--mono); letter-spacing: .02em; text-transform: uppercase; color: #6b6b6b; }
 .fade-up { animation: fade-up .6s var(--resolve) both; }
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } }
 .stagger > * { animation: fade-up .6s var(--resolve) both; }
@@ -281,3 +283,9 @@ img { display: block; max-width: 100%; }
 /* S1a · Opening: the scan icon's two tapered corners fly out to the camera window edges (0.5 s Resolve) */
 @keyframes corner-tr { from { transform: translate(-130px, 170px) scale(.5); } }
 @keyframes corner-bl { from { transform: translate(130px, -170px) scale(.5); } }
+.home-field::placeholder { color: var(--muted); opacity: 1; }  /* H2 placeholder #8c8c8c */
+.topbar.fade::before { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 118px; z-index: -1; pointer-events: none;
+  background: linear-gradient(#fff 0 62%, rgba(255,255,255,0)); }  /* Figma "Top edge fade" 0–118 */
+.bottom-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 138px; z-index: 4; pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,0), #fff 45%); }  /* Figma "Scroll edge fade" 736–874 */
+.btn.r22 { border-radius: 22px; }  /* Q3 "Not this one" is r22 in Figma */

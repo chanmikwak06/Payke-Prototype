@@ -56,11 +56,11 @@ export const GlassIcon = ({ icon, label, onClick, lg, children, className }) => 
 export const Button = ({ children, onClick, disabled, dark, sm, className, type = 'button' }) => html`
   <button type=${type} class=${cx('btn press', dark ? 'btn-dark' : 'glass', sm && 'sm', className)} onClick=${onClick} disabled=${disabled}>${children}</button>`;
 
-export function TopBar({ back = true, onBack, right, center, close }) {
+export function TopBar({ back = true, onBack, right, center, close, fade }) {
   const app = useApp();
-  return html`<div class="topbar">
+  return html`<div class=${cx('topbar', fade && 'fade')}>
     ${back ? html`<button class="back press" aria-label=${close ? 'Close' : 'Back'} onClick=${onBack || (() => app.pop())}>
-      <span class="glass glass-sm"><${Icon} name=${close ? 'close' : 'chevL'} size=${18} /></span></button>` : html`<span style=${{ width: 44 }}></span>`}
+      <span class="glass glass-sm"><${Icon} name=${close ? 'close' : 'chevL'} size=${20} /></span></button>` : html`<span style=${{ width: 44 }}></span>`}
     ${center && html`<div class="center">${center}</div>`}
     <div style=${{ display: 'flex', gap: 4 }}>${right}</div></div>`;
 }
@@ -126,7 +126,7 @@ export function AskBar({ placeholder = 'Ask Payke anything', onAsk, trailing = '
         <button class="mic press" aria-label="Cancel" onClick=${() => { if (voiceOn) return voiceOn.onCancel(); session.current?.cancel?.(); setVoice(null); }}><${Icon} name="close" size=${20} /></button>
         <span class="timer" aria-live="polite">0:${String(secs).padStart(2, '0')}</span>
         <button class="stop press" aria-label="Stop" onClick=${() => (voiceOn ? voiceOn.onStop() : session.current?.stop?.())}><i></i></button>
-        ${voice.text && html`<span class="sr" aria-live="polite">${voice.text}</span>`}
+        ${voice?.text && html`<span class="sr" aria-live="polite">${voice.text}</span>`}
       </div>` : html`<form class="askbar glass" onSubmit=${submit}>
         <span class="mark24"><${Icon} name="logo" size=${24} /></span>
         ${typing ? html`<input ref=${inputRef} class="field" value=${text} enterkeyhint="search" aria-label=${placeholder}
@@ -135,21 +135,21 @@ export function AskBar({ placeholder = 'Ask Payke anything', onAsk, trailing = '
               <span key=${ph} class=${rotate ? 'placeholder-rot' : ''}>${label}</span></button>`}
         <button type="button" class="mic press" aria-label="Speak" onClick=${onMic || startVoice} disabled=${disabled}><${Icon} name="mic" size=${24} /></button>
       </form>`}
-    ${trailing && html`<${GlassIcon} lg icon=${trailing === 'more' ? null : trailing === 'close' ? 'close' : 'scan'} label=${trailing === 'more' ? 'More actions' : trailing === 'close' ? 'Close' : 'Scan'}
+    ${trailing && !live && html`<${GlassIcon} lg icon=${trailing === 'more' ? null : trailing === 'close' ? 'close' : 'scan'} label=${trailing === 'more' ? 'More actions' : trailing === 'close' ? 'Close' : 'Scan'}
       onClick=${onTrailing || (() => app.push('scan'))}>${trailing === 'more' ? html`<${Icon} name="more" size=${24} />` : null}</${GlassIcon}>`}
     ${voice?.text && !voiceOn && html`<div class="glass" style=${{ position: 'absolute', bottom: 68, left: 0, right: 0, borderRadius: 18, padding: '10px 14px', fontSize: 15 }}>${voice.text}</div>`}
   </div>`;
 }
 
 /* ---------- product row (Figma: result row, saved row, recent row) ---------- */
-export const Thumb = ({ p, size = 52 }) => html`<span class="thumb" style=${{ width: size, height: size }}>${p.image ? html`<img src=${p.image.startsWith('http') ? p.image : asset(p.image)} alt="" loading="lazy" />` : null}</span>`;
+export const Thumb = ({ p, size = 72 }) => html`<span class="thumb" style=${{ width: size, height: size }}>${p.image ? html`<img src=${p.image.startsWith('http') ? p.image : asset(p.image)} alt="" loading="lazy" />` : null}</span>`;
 export const priceMeta = p => [p.size, p.price && `≈ ${yen(p.price)}`, p.price && usd(p.price)].filter(Boolean).join(' · ');
 export function ProductRow({ p, sub, meta, note, onClick }) {
   return html`<button class="prow press" onClick=${onClick}>
     <${Thumb} p=${p} />
     <span class="txt"><span class="name">${p.name}</span><span class="t-small">${sub ?? p.sub}</span>
       ${note && html`<span class="note"><${Icon} name="warn" size=${12} />${note}</span>`}
-      <span class="t-mono" style=${{ fontSize: 12 }}>${meta ?? (p.category === 'drinks' && p.sizeNote ? p.sizeNote : priceMeta(p))}</span></span></button>`;
+      <span class="t-mono">${meta ?? (p.category === 'drinks' && p.sizeNote ? p.sizeNote : priceMeta(p))}</span></span></button>`;
 }
 
 export const ListRow = ({ icon, label, value, onClick, chevron = true }) => html`

@@ -39,7 +39,7 @@ export function Home() {
   };
   const startVoice = async () => {
     if (!app.online) return app.say('Voice needs a connection');
-    setVoice({ t0: Date.now(), text: '' }); setMode('listening');
+    setVoice({ t0: Date.now(), text: '' }); to('listening', '400ms cubic-bezier(0.45,0,0.55,1)');
     session.current = await listen({
       language: profile.language, onLevel: setLevel,
       onText: t => setVoice(v => v && { ...v, text: t }),
@@ -58,34 +58,48 @@ export function Home() {
 
   const markState = mode === 'thinking' ? 'thinking' : mode === 'typing' || (mode === 'listening' && voice?.text) ? 'column' : mode === 'listening' ? 'listening' : 'idle';
   const langCaps = (profile.language === 'English' ? 'English' : profile.language).toUpperCase();
+  // Smart Animate between H states (Figma connections): Cancel → H1 500 iOS, Try again → H3 400 breath, H6 Cancel → H1 400 breath, else 450 iOS.
+  const [tr, setTr] = useState('450ms cubic-bezier(0.32,0.72,0,1)');
+  const to = (m, t = '450ms cubic-bezier(0.32,0.72,0,1)') => { setTr(t); setMode(m); };
+  const move = (hidden, dy) => ({ transition: `transform ${tr}, opacity ${tr}`, transform: hidden ? `translateY(${dy}px)` : 'none', opacity: hidden ? 0 : 1, pointerEvents: hidden ? 'none' : undefined });
+  const label = { font: '500 12px/16px "Geist Mono", var(--mono)', letterSpacing: '0.24px', textTransform: 'uppercase', color: '#404040', margin: 0, textAlign: 'center' };
+  const help = { font: '400 14px/22px var(--sans)', color: '#404040', margin: 0, textAlign: 'center' };
+  const words = voice?.text?.trim().split(' ') || [];
+  const level4 = [0.55, 1, 0.8, 0.65].map((k, i) => 6 + Math.round(10 * Math.min(1, level * k * (0.7 + ((i * 37) % 10) / 20))));
 
   return html`<${Screen} label="Home">
-    <div style=${{ display: 'flex', justifyContent: 'space-between', padding: '4px 16px 0 24px', minHeight: 56 }}>
-      <div style=${{ paddingTop: 9 }}><h1 class="t-title">Shopping in ${profile.city || 'Japan'}</h1>
+    <div style=${{ position: 'relative', display: 'flex', justifyContent: 'space-between', padding: '4px 20px 0 24px', minHeight: 56 }}>
+      <div style=${{ paddingTop: 9, ...move(mode === 'typing', -24) }} inert=${mode === 'typing' ? '' : undefined}><h1 class="t-title">Shopping in ${profile.city || 'Japan'}</h1>
         <p class="t-mono" style=${{ marginTop: 5 }}>${tripLabel(profile.dates)}</p></div>
-      ${mode === 'typing' ? html`<${Button} sm onClick=${() => { setMode('idle'); setText(''); }}>Cancel</${Button}>`
-        : html`<div style=${{ display: 'flex' }}><${GlassIcon} icon="bookmark" label="Saved" onClick=${() => app.push('saved')} /><${GlassIcon} icon="user" label="Profile" onClick=${() => app.push('profile')} /></div>`}
+      <div style=${{ display: 'flex', gap: 4, ...move(mode === 'typing', -24) }} inert=${mode === 'typing' ? '' : undefined}><${GlassIcon} icon="bookmark" label="Saved" onClick=${() => app.push('saved')} /><${GlassIcon} icon="user" label="Profile" onClick=${() => app.push('profile')} /></div>
+      <div style=${{ position: 'absolute', right: 28, top: 4, ...move(mode !== 'typing', 0) }} inert=${mode !== 'typing' ? '' : undefined}><${Button} sm onClick=${() => { to('idle', '500ms cubic-bezier(0.32,0.72,0,1)'); setText(''); }}>Cancel</${Button}></div>
     </div>
     ${!app.online && html`<div class="alert glass glass-sm" style=${{ margin: '8px 24px 0' }}><${Icon} name="wifiOff" size=${16} /><span>Offline. Saved and Recent still open; asking needs a connection.</span></div>`}
 
-    <div style=${{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingBottom: 90, position: 'relative' }}>
-      ${mode === 'thinking' && html`<p class="t-title fade-up" style=${{ textAlign: 'center', maxWidth: 320, marginBottom: 28 }}>${question}</p>`}
-      <div style=${{ position: 'relative' }}>
+    <div style=${{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingBottom: 184, position: 'relative' }}>
+      <div style=${{ position: 'relative' }}>  ${/* mark box stays put in every H state (Figma y 318); text hangs below it */''}
+        ${mode === 'thinking' && html`<p class="t-title" style=${{ position: 'absolute', bottom: 'calc(100% - 11px)', left: '50%', width: 354, marginLeft: -177, textAlign: 'center', animation: `fade-in ${tr} both` }}>${question}</p>`}
         <${PaykeMark} state=${markState} level=${level} />
-        ${mode === 'typing' && html`<form onSubmit=${e => { e.preventDefault(); ask(text, 'typed'); }} style=${{ position: 'absolute', left: -6, right: -6, top: '50%', transform: 'translateY(-50%)' }}>
-            <input ref=${input} value=${text} onInput=${e => setText(e.target.value)} enterkeyhint="search" aria-label="Ask Payke anything" placeholder="Ask Payke anything"
-              style=${{ width: '100%', border: 0, outline: 0, background: 'transparent', textAlign: 'left', font: '500 20px/26px var(--sans)', caretColor: 'var(--ink)' }} /></form>`}
-        ${mode === 'listening' && voice?.text && html`<p class="fade-up" aria-live="polite" style=${{ position: 'absolute', left: -38, right: -38, top: '50%', transform: 'translateY(-50%)', margin: 0, textAlign: 'center', font: '500 18px/24px var(--sans)' }}>${voice.text}</p>`}
+        ${mode === 'typing' && html`<form onSubmit=${e => { e.preventDefault(); if (text.trim()) setTr('450ms cubic-bezier(0.32,0.72,0,1)'); ask(text, 'typed'); }} style=${{ position: 'absolute', left: -20, right: -20, top: '50%', transform: 'translateY(-50%)' }}>
+            <input ref=${input} value=${text} onInput=${e => setText(e.target.value)} enterkeyhint="search" aria-label="Ask Payke anything" placeholder="Ask Payke anything" class="home-field"
+              style=${{ width: '100%', border: 0, outline: 0, background: 'transparent', textAlign: 'center', font: '500 20px/26px var(--sans)', letterSpacing: '-0.2px', caretColor: 'var(--ink)' }} /></form>`}
+        ${mode === 'listening' && voice?.text && html`<p aria-live="polite" style=${{ position: 'absolute', left: '50%', width: 210, top: '50%', transform: 'translateY(-50%)', margin: '0 0 0 -105px', textAlign: 'center', font: '500 20px/26px var(--sans)', letterSpacing: '-0.2px', animation: `fade-in ${tr} both` }}>
+            ${words.slice(0, -1).join(' ')}${words.length > 1 ? ' ' : ''}<span style=${{ color: 'var(--muted)' }}>${words[words.length - 1]}</span></p>`}
+      <div key=${mode + (mode === 'listening' && voice?.text ? '-text' : '')} style=${{ position: 'absolute', top: 'calc(100% + 2px)', left: '50%', width: 354, marginLeft: -177, display: 'flex', flexDirection: 'column', alignItems: 'center', animation: `fade-in ${tr} both` }}>
+        ${mode === 'idle' && html`<p class="t-body">What are you looking for?</p>`}
+        ${mode === 'listening' && html`<p style=${label}>Listening in ${langCaps}</p>
+          ${voice?.text ? html`<div aria-hidden="true" style=${{ marginTop: 8, height: 26, width: 36, display: 'flex', gap: 4, alignItems: 'center', justifyContent: 'center' }}>${level4.map((h, i) => html`<i key=${i} style=${{ width: 4, height: h, borderRadius: 2, background: ['var(--yellow)', 'var(--red)', 'var(--blue)', 'var(--green)'][i], transition: 'height .16s ease-in-out' }}></i>`)}</div>`
+            : html`<p style=${{ ...help, marginTop: 8 }}>Try “Where can I find Tokyo Banana near me?”</p>`}`}
+        ${mode === 'thinking' && html`<p style=${label}>Thinking</p><div style=${{ marginTop: 24 }}><${Button} sm onClick=${() => to('idle', '400ms cubic-bezier(0.45,0,0.55,1)')}>Cancel</${Button}></div>`}
+        ${mode === 'nospeech' && html`<p class="t-body">I didn’t catch that.</p>
+          <p style=${{ ...help, marginTop: 8 }}>Move a little closer, or type your question below.</p>
+          <button class="btn glass press" style=${{ width: 'auto', marginTop: 24 }} onClick=${() => { setTr('400ms cubic-bezier(0.45,0,0.55,1)'); startVoice(); }}>Try again</button>`}
       </div>
-      ${mode === 'idle' && html`<p class="t-body fade-up" style=${{ marginTop: 4 }}>What are you looking for?</p>`}
-      ${mode === 'listening' && html`<p class="t-label" style=${{ marginTop: 8 }}>Listening in ${langCaps}</p>
-        ${!voice?.text && html`<p class="t-small fade-up" style=${{ marginTop: 10 }}>Try “Where can I find Tokyo Banana near me?”</p>`}`}
-      ${mode === 'thinking' && html`<p class="t-label" style=${{ marginTop: 8 }}>Thinking</p><div style=${{ marginTop: 16 }}><${Button} sm onClick=${() => setMode('idle')}>Cancel</${Button}></div>`}
-      ${mode === 'nospeech' && html`<div class="center-col fade-up" style=${{ gap: 8, marginTop: 4 }}><p class="t-body">I didn’t catch that.</p>
-        <p class="t-small">Move a little closer, or type your question below.</p><div style=${{ marginTop: 12 }}><${Button} sm onClick=${startVoice}>Try again</${Button}></div></div>`}
+      </div>
     </div>
 
-    ${mode !== 'typing' && mode !== 'thinking' && html`<${AskBar} disabled=${!app.online} placeholder=${app.online ? 'Ask Payke anything' : 'You’re offline'} rotate=${mode === 'idle' && app.online ? rotate : null} onFocusField=${() => setMode('typing')} onMic=${startVoice}
-      voiceOn=${mode === 'listening' && voice ? { t0: voice.t0, onCancel: () => session.current?.cancel?.(), onStop: () => session.current?.stop?.() } : null} />`}
+    <div class="askbar-layer" style=${{ ...move(mode === 'typing' || mode === 'thinking', mode === 'typing' ? 96 : 24), position: 'absolute', inset: 0, pointerEvents: 'none' }} inert=${mode === 'typing' || mode === 'thinking' ? '' : undefined}>
+      <${AskBar} disabled=${!app.online} placeholder=${app.online ? 'Ask Payke anything' : 'You’re offline'} rotate=${mode === 'idle' && app.online ? rotate : null} onFocusField=${() => to('typing')} onMic=${startVoice}
+        voiceOn=${mode === 'listening' && voice ? { t0: voice.t0, onCancel: () => session.current?.cancel?.(), onStop: () => session.current?.stop?.() } : null} /></div>
   </${Screen}>`;
 }

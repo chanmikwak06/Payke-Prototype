@@ -223,10 +223,10 @@ img { display: block; max-width: 100%; }
 .prow .name { font: 500 16px/22px var(--sans); }
 .prow .txt > .t-small { font-size: 14px; line-height: 22px; color: var(--graphite); }
 .prow .note { font-size: 12px; line-height: 16px; color: var(--graphite); display: flex; gap: 4px; align-items: center; }
-.lrow { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 13px 0; border-bottom: 1px solid #f0f0f0; font: 500 16px/22px var(--sans); text-align: left; }  /* R1 row 48 · S5 option 56 */
+.lrow { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 13px 0 12px; border-bottom: 1px solid #f0f0f0; font: 500 16px/22px var(--sans); text-align: left; }  /* stroke sits inside the 48 row */  /* R1 row 48 · S5 option 56 */
 .lrow.has-icon { min-height: 56px; }
 .lrow .val { margin-left: auto; font: 400 14px/22px var(--sans); color: var(--graphite); text-align: right; }
-.lrow .chev { display: flex; flex: none; }
+.lrow .chev { display: flex; flex: none; margin: -1px 0; }  /* 24 icon overhangs the 22 line like Figma */
 
 /* ---------- pills, tabs, chips ---------- */
 .pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; margin: 0 calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); }

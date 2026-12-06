@@ -36,7 +36,7 @@ export const PRODUCTS = [
     category: 'skincare', type: 'Face wash', sub: 'Whipped-foam face wash', size: '120 g', grams: 120, price: 528,
     image: 'products/senka-perfect-whip.jpg', looks: ['blue', 'tube', 'face wash', 'foam', 'white'],
     summary: 'A micro-foam face wash that cleans thoroughly and leaves skin smooth. Light white-floral scent.',
-    glance: [['Type', 'Face wash'], ['Scent', 'White floral'], ['Size', '120 g'], ['Made in', 'Japan']],
+    glance: [['Type', 'Face wash'], ['Scent', 'White floral'], ['Size', '120 g'], ['Made in', 'Japan']], describe: 'a fine foam that cleans thoroughly',  // A1 copy (619:24142)
     tags: ['Face wash', 'White floral scent', '120 g'],
     contains: ['fragrance'],
     ingredients: [

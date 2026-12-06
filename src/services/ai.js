@@ -109,7 +109,7 @@ export function askAboutProduct(question, productId, profile) {
     const points = [];
     if (p.contains === null) points.push({ h: 'There’s no ingredient list yet', body: 'Payke can’t check your alerts until the full list is added.' });
     alertsHit.forEach(a => points.push({ h: `It contains ${alertLabel(a).toLowerCase()}`, body: `That’s one of your alerts. ${alertLabel(a)} is a common irritant for sensitive skin.`, alert: a }));
-    if (!p.claims?.sensitive) points.push({ h: 'Its listing doesn’t mention sensitive skin', body: `The maker describes it as ${p.summary.split('.')[0].replace(/^A /, 'a ').toLowerCase()}; there’s no sensitive-skin claim to rely on.` });
+    if (!p.claims?.sensitive) points.push({ h: 'Its listing doesn’t mention sensitive skin', body: `The maker describes it as ${p.describe || p.summary.split('.')[0].replace(/^A /, 'a ').toLowerCase()}; there’s no sensitive-skin claim to rely on.` });
     return { ...base, lead: `Payke can’t promise that. ${['One thing', 'Two things', 'Three things'][points.length - 1] || 'Things'} to know:`, points,
       sources: src(p.ingredientsSource?.split('Source: ')[1] ? `${p.ingredientsSource.split('Source: ')[1]} (ingredients, description)` : 'Maker listing', 'Your alerts'),
       next: [alertsHit.includes('fragrance') ? `Show fragrance-free ${p.type.toLowerCase()}es` : 'Is it tax-free?', 'How do I use it?'] };

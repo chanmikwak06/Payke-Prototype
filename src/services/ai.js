@@ -7,7 +7,7 @@ import { yen } from '../lib.js';
 const words = s => s.toLowerCase().replace(/[^\p{L}\p{N}¥ ]/gu, ' ').split(/\s+/).filter(Boolean);
 const has = (q, ...keys) => keys.some(k => q.includes(k));
 const alertLabel = id => ALERTS.find(a => a.id === id)?.label || id;
-const short = p => p.name.replace(/ (Medicated Essence|Perfect UV Milk|Tone Up UV Essence|UV Aqua Rich Essence)$/, '');
+export const short = p => p.name.replace(/ (Medicated Essence|Perfect UV Milk|Tone Up UV Essence|UV Aqua Rich Essence)$/, '');
 
 const SOURCE_NAMES = { OBF: 'Open Beauty Facts', OFF: 'Open Food Facts', FIGMA: 'Sundrug Online', MAKER: 'Maker listing', GUIDE: 'Guide price' };
 const sourcesOf = (ps, extra = []) => {
@@ -152,30 +152,31 @@ export function askAboutProduct(question, productId, profile) {
 }
 
 // Compare (05): criteria change by category; whatever is the same on all collapses to one line.
+// C1/C2 rows. kind: text (default) · alert · price · bars (per 10 g or mL, lowest in ink).
 export function buildCompare(ids, profile) {
   const ps = ids.map(byId).filter(Boolean);
   const sun = ps.length && ps.every(p => p.sunscreen);
-  const alertCell = p => (p.contains === null ? 'Not listed' : (p.contains.filter(a => profile.alerts.includes(a)).map(alertLabel).join(', ') || 'None'));
-  const rows = sun ? [
-    { label: 'Texture', cells: ps.map(p => p.sunscreen.texture) },
-    { label: 'Water resistance', cells: ps.map(p => p.sunscreen.water) },
-    { label: 'Your alert', cells: ps.map(alertCell), alert: true },
-    { label: 'Price per 10 g', cells: ps.map(p => yen(per10(p))), bars: ps.map(per10) },
-    { label: 'Protection', cells: ps.map(p => p.sunscreen.spf) },
-  ] : [
-    { label: 'Type', cells: ps.map(p => p.type) },
-    { label: 'Size', cells: ps.map(p => p.size) },
-    { label: 'Your alert', cells: ps.map(alertCell), alert: true },
-    { label: 'Price', cells: ps.map(p => yen(p.price)), bars: ps.map(p => p.price) },
+  const hits = profile.alerts.filter(a => ps.some(p => p.contains?.includes(a)));
+  const alertRows = hits.length
+    ? hits.map(a => ({ label: `${alertLabel(a)} · Your alert`, kind: 'alert', cells: ps.map(p => (p.contains === null ? 'Not listed' : p.contains.includes(a) ? 'Yes' : 'No')) }))
+    : [{ label: 'Your alerts', kind: 'alert', cells: ps.map(p => (p.contains === null ? 'Not listed' : 'None')) }];
+  const rows = [
+    ...(sun ? [{ label: 'Texture', cells: ps.map(p => p.sunscreen.texture) }, { label: 'Water resistance', cells: ps.map(p => p.sunscreen.water) }]
+      : [{ label: 'Type', cells: ps.map(p => p.type) }, { label: 'Size', cells: ps.map(p => p.size) }]),
+    ...alertRows,
+    { label: 'Typical price', kind: 'price', cells: ps.map(p => p.price ?? null) },
+    ...(ps.some(per10) ? [{ label: 'Price per 10 g or mL', kind: 'bars', cells: ps.map(per10) }] : []),
+    ...(sun ? [{ label: 'Protection', cells: ps.map(p => p.sunscreen.spf) }] : []),
   ];
-  const same = rows.filter(r => r.cells.every(c => c === r.cells[0]));
+  const same = rows.filter(r => r.kind !== 'bars' && r.cells.every(c => c === r.cells[0]));
   const diff = rows.filter(r => !same.includes(r));
   let verdict = null;
-  if (ps.length >= 2 && profile.priority === 'value') {
-    const key = sun ? per10 : p => p.price;
-    const sorted = [...ps].sort((a, b) => key(a) - key(b));
+  const key = sun ? per10 : p => p.price;
+  const priced = ps.filter(key);
+  if (priced.length >= 2 && profile.priority === 'value') {
+    const sorted = [...priced].sort((a, b) => key(a) - key(b));
     const lo = sorted[0], hi = sorted[sorted.length - 1];
-    verdict = `For value, your top priority: ${short(lo)} costs about ${yen(key(lo))}${sun ? ' per 10 g' : ''}, ${short(hi)} about ${yen(key(hi))}.${sun ? ' Same SPF and PA on all three.' : ''}`;
+    verdict = `For value, your top priority: ${short(lo)} costs about ${yen(key(lo))}${sun ? ' per 10 g' : ''}, ${short(hi)} about ${yen(key(hi))}.${sun && same.some(r => r.label === 'Protection') ? ` Same SPF and PA on all ${ps.length === 3 ? 'three' : 'two'}.` : ''}`;
   } else if (ps.length >= 2 && profile.priority === 'gentle') {
     const clean = ps.filter(p => p.contains && !p.contains.some(a => profile.alerts.includes(a)));
     verdict = clean.length ? `For gentle ingredients: ${clean.map(short).join(' and ')} avoid${clean.length === 1 ? 's' : ''} your alerts.` : 'Every item here contains one of your alerts.';

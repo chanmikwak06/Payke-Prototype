@@ -256,7 +256,7 @@ img { display: block; max-width: 100%; }
 .menu { position: absolute; right: var(--gutter); bottom: calc(var(--safe-bottom) + 76px); z-index: 42; border-radius: 24px; padding: 6px 0; width: 212px; display: grid;
   background: rgba(255,255,255,.92); border: 1px solid #fff; box-shadow: 0 8px 32px rgba(0,0,0,.1); animation: menu-in .3s var(--ios) both; transform-origin: bottom right; }  /* P1b Menu */
 .menu button { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 18px; font: 500 16px/22px var(--sans); color: var(--ink); text-align: left; }
-.menu button:last-child { border-top: 1px solid #f0f0f0; height: 49px; }
+.menu button:nth-child(n+3):last-child { border-top: 1px solid #f0f0f0; height: 49px; }  /* only the 4-item product menu (E6) has the divider; C and A1 menus do not */
 .menu button:active { background: var(--paper); }
 @keyframes menu-in { from { opacity: 0; transform: scale(.85) translateY(10px); } }
 .toast { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 16px); transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff;

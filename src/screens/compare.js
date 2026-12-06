@@ -1,11 +1,10 @@
 // 05 · Compare (Figma 619:23760): C0a–C0c tray, C1 Differences, C2 Everything, C3 Your pick, C · Menu.
-import { html, useState, useMemo, asset, cx } from '../lib.js';
+import { html, useState, useMemo, asset, cx, yen } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, TopBar, Button, Icon, ListRow, Sheet, Thumb, Pills, AskBar, Menu, Label, Button as Btn } from '../components.js';
-import { byId, PRODUCTS } from '../data/products.js';
-import { buildCompare } from '../services/ai.js';
+import { byId, PRODUCTS, usd } from '../data/products.js';
+import { buildCompare, short } from '../services/ai.js';
 
-const short = p => p.name.split(' ').slice(0, 3).join(' ');
 
 function Picker({ title, list, onPick, onClose, search }) {
   const [q, setQ] = useState('');
@@ -26,27 +25,31 @@ export function CompareTray() {
   const n = items.length;
   const status = n === 0 ? 'Add 2 or 3 items' : n === 1 ? '1 of 3 · Add 1 or 2 more' : n === 2 ? '2 of 3 · Add 1 more, or compare now' : '3 of 3 · Ready';
   const add = id => { app.addToCompare(id); setPick(null); };
+  const opt = { borderBottomColor: '#ccc' };  // C0 option rows: #ccc divider per Figma
   return html`<${Screen} label="Compare up to 3">
     <${TopBar} />
     <div class="body no-pad-b">
-      <h1 class="t-title" style=${{ marginTop: 4 }}>Compare up to 3</h1><p class="t-label" style=${{ marginTop: 4 }}>${status}</p>
-      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginTop: 16 }}>
+      <h1 class="t-title" style=${{ marginTop: 12, lineHeight: '24px' }}>Compare up to 3</h1><p class="sources" style=${{ marginTop: 8 }}>${status}</p>
+      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginTop: 14, alignItems: 'start', minHeight: 176 }}>
         ${[0, 1, 2].map(i => { const p = items[i];
-          return p ? html`<div key=${p.id} class="fade-up" style=${{ display: 'grid', gap: 6 }}>
-              <div style=${{ position: 'relative' }}><button class="thumb press" style=${{ width: '100%', height: 'auto', aspectRatio: '1', borderRadius: 16 }} aria-label=${`Swap ${p.name}`} onClick=${() => setPick('saved')}><img src=${asset(p.image)} alt="" /></button>
-                <button aria-label=${`Remove ${p.name}`} onClick=${() => app.removeFromCompare(p.id)} style=${{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, display: 'grid', placeItems: 'center' }}><${Icon} name="close" size=${14} /></button></div>
-              <p style=${{ fontSize: 12, lineHeight: '15px', margin: 0 }}>${p.name}</p>${i === 0 && app.recent[0]?.id === p.id && html`<p class="t-label" style=${{ fontSize: 9 }}>Scanned</p>`}</div>`
-            : html`<div key=${'e' + i} style=${{ display: 'grid', gap: 6 }}><button class="press" aria-label="Add item" onClick=${() => setPick('search')}
-                style=${{ aspectRatio: '1', borderRadius: 16, border: '1.5px dashed #cfcfcf', display: 'grid', placeItems: 'center' }}><${Icon} name="plus" size=${22} /></button>
-                <p class="t-muted" style=${{ fontSize: 12, margin: 0 }}>Add item</p></div>`; })}</div>
-      ${n < 3 ? html`<${Label} style=${{ margin: '26px 0 4px' }}>Add from</${Label}>
-        <${ListRow} icon="scan" label="Scan a product" onClick=${() => app.push('scan')} />
-        <${ListRow} icon="bookmark" label="From your Saved list" onClick=${() => setPick('saved')} />
-        <${ListRow} icon="search" label="Search by name" onClick=${() => setPick('search')} />`
-        : html`<p class="t-small" style=${{ marginTop: 18 }}>Tap an item to swap it, or × to remove it.</p>`}
+          return p ? html`<div key=${p.id} class="fade-up">
+              <div style=${{ position: 'relative' }}><button class="thumb press" style=${{ width: '100%', height: 'auto', aspectRatio: '1', borderRadius: 20 }} aria-label=${`Swap ${p.name}`} onClick=${() => setPick('saved')}><img src=${asset(p.image)} alt="" style=${{ width: '81.8%' }} /></button>
+                <button aria-label=${`Remove ${p.name}`} onClick=${() => app.removeFromCompare(p.id)} style=${{ position: 'absolute', top: 2, right: 2, width: 28, height: 28, display: 'grid', placeItems: 'center' }}><${Icon} name="close" size=${12} /></button></div>
+              <p style=${{ margin: '12px 0 0', font: '400 13px/18px var(--sans)', color: 'var(--ink)' }}>${p.name}</p>
+              ${i === 0 && app.recent[0]?.id === p.id && html`<p style=${{ margin: '4px 0 0', font: '500 10px/13px var(--mono)', letterSpacing: '.02em', textTransform: 'uppercase', color: '#6b6b6b' }}>Scanned</p>`}</div>`
+            : html`<div key=${'e' + i}><button class="press" aria-label="Add item" onClick=${() => setPick('search')}
+                style=${{ position: 'relative', width: '100%', aspectRatio: '1', borderRadius: 20, background: '#f7f7f7', display: 'grid', placeItems: 'center' }}>
+                <svg viewBox="0 0 110 110" preserveAspectRatio="none" aria-hidden="true" style=${{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}><rect x=".5" y=".5" width="109" height="109" rx="19.5" fill="none" stroke="#ccc" stroke-dasharray="4 4" /></svg>
+                <${Icon} name="plus" size=${24} /></button>
+                <p style=${{ margin: '12px 0 0', font: '400 13px/16px var(--sans)', color: '#6b6b6b' }}>Add item</p></div>`; })}</div>
+      ${n < 3 ? html`<p class="sources" style=${{ margin: '28px 0 8px' }}>Add from</p>
+        <${ListRow} icon="scan" label="Scan a product" style=${opt} onClick=${() => app.push('scan')} />
+        <${ListRow} icon="bookmark" label="From your Saved list" style=${opt} onClick=${() => setPick('saved')} />
+        <${ListRow} icon="search" label="Search by name" style=${opt} onClick=${() => setPick('search')} />`
+        : html`<p style=${{ margin: '28px 0 0', font: '400 14px/17px var(--sans)', color: 'var(--graphite)' }}>Tap an item to swap it, or × to remove it.</p>`}
     </div>
-    <div class="footer">${n < 2 && html`<p class="t-small" style=${{ textAlign: 'center', fontSize: 12 }}>Add at least one more item to compare.</p>`}
-      <${Button} disabled=${n < 2} onClick=${() => app.push('compare-view')}>${n < 2 ? 'Compare' : `Compare ${n} items`}</${Button}></div>
+    <div class="footer" style=${{ gap: 14 }}>${n < 2 && html`<p style=${{ margin: 0, textAlign: 'center', font: '400 13px/16px var(--sans)', color: 'var(--graphite)' }}>Add at least one more item to compare.</p>`}
+      <${Button} disabled=${n < 2} style=${n < 2 ? { color: 'var(--muted)' } : null} onClick=${() => app.push('compare-view')}>${n < 2 ? 'Compare' : `Compare ${n} items`}</${Button}></div>
     ${pick && html`<${Picker} title=${pick === 'saved' ? 'From your Saved list' : 'Search by name'} search=${pick === 'search'}
       list=${(pick === 'saved' ? app.saved.map(byId) : PRODUCTS).filter(p => p && !app.compare.includes(p.id))} onPick=${add} onClose=${() => setPick(null)} />`}
   </${Screen}>`;
@@ -59,35 +62,50 @@ export function CompareView() {
   const [view, setView] = useState('diff'); const [pick, setPick] = useState(null); const [menu, setMenu] = useState(false); const [remove, setRemove] = useState(false);
   const { products: ps } = data; const n = ps.length;
   if (n < 2) return html`<${CompareTray} />`;
-  const rows = view === 'diff' ? data.diff : [...data.diff];
-  const cols = { display: 'grid', gridTemplateColumns: `repeat(${n},1fr)`, gap: 8 };
-  const dim = i => (pick !== null && pick !== i ? { opacity: .35, transition: 'opacity .3s' } : { transition: 'opacity .3s' });
+  const rows = data.diff;
+  const word = n === 3 ? 'three' : 'two';
+  const cols = { display: 'grid', gridTemplateColumns: `repeat(${n},1fr)`, gap: 12 };
+  const SA = '.4s cubic-bezier(0.32,0.72,0,1)';
+  const dim = i => ({ opacity: pick !== null && pick !== i ? .35 : 1, transition: `opacity ${SA}` });
   const pickName = pick !== null ? short(ps[pick]) : null;
   const share = async () => { const text = `Comparing ${ps.map(p => p.name).join(', ')} on Payke`; try { navigator.share ? await navigator.share({ text, url: location.href }) : (await navigator.clipboard.writeText(text), app.say('Copied')); } catch {} };
+  const muted = { color: '#6b6b6b' };
+  const cellText = c => (c.length > 10 ? html`<span style=${{ font: '400 14px/22px var(--sans)' }}>${c}</span>` : html`<span style=${{ font: '500 16px/22px var(--sans)' }}>${c}</span>`);
+  const cell = (r, c, i) => {
+    if (r.kind === 'bars') { const vals = r.cells.filter(Boolean), max = Math.max(...vals), min = Math.min(...vals);
+      return html`<div key=${i} style=${{ height: 150, position: 'relative', borderBottom: '1px solid #ccc', ...dim(i) }}>
+        ${c ? html`<span style=${{ position: 'absolute', left: '50%', bottom: 0, width: 36, marginLeft: -18, height: c / max * 114, background: c === min ? 'var(--ink)' : '#ccc' }}></span>
+            <span style=${{ position: 'absolute', left: 0, right: 0, bottom: c / max * 114 + 4, textAlign: 'center', font: '500 16px/22px var(--sans)' }}>${yen(c)}</span>`
+          : html`<span style=${{ position: 'absolute', left: 0, right: 0, bottom: 7, textAlign: 'center', font: '400 14px/22px var(--sans)', ...muted }}>No price</span>`}</div>`; }
+    const yes = r.kind === 'alert' && c === 'Yes';
+    return html`<div key=${i} style=${{ minHeight: 56, borderRadius: 16, background: 'var(--paper)', padding: r.kind === 'price' ? '16px 8px' : '14px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', boxShadow: yes ? 'inset 0 0 0 1.5px var(--ink)' : null, ...dim(i) }}>
+      ${r.kind === 'price' ? (c ? html`<span style=${{ font: '500 16px/22px var(--sans)' }}>${yen(c)}</span><span style=${{ marginTop: 2, font: '500 12px/16px var(--mono)', letterSpacing: '.02em', ...muted }}>${usd(c)}</span>`
+          : html`<span style=${{ font: '400 14px/22px var(--sans)', ...muted }}>Not listed</span>`)
+        : r.kind === 'alert' ? html`<span style=${{ display: 'flex', alignItems: 'center', gap: 6, font: '500 16px/22px var(--sans)', ...(c === 'Not listed' ? muted : null) }}>${yes && html`<${Icon} name="warn" size=${18} />`}${c}</span>`
+        : cellText(c)}</div>`;
+  };
+  const sameText = data.same.map(r => (r.kind === 'price' ? (r.cells[0] ? yen(r.cells[0]) : 'Price not listed') : r.kind === 'alert' ? `${r.label}: ${r.cells[0]}` : r.cells[0])).join(' · ');
 
   return html`<${Screen} label="Compare">
-    <${TopBar} right=${html`<${Btn} sm onClick=${() => app.pop()}>Edit</${Btn}>`} />
+    <${TopBar} fade right=${html`<${Btn} sm style=${{ font: '500 16px/22px var(--sans)' }} onClick=${() => app.pop()}>Edit</${Btn}>`} />
     <div class="body">
-      <h1 class="t-title" style=${{ marginTop: 4 }}>Compare ${n} ${data.kind}</h1>
-      <div style=${{ ...cols, marginTop: 14 }}>${ps.map((p, i) => html`<button key=${p.id} class="press" aria-pressed=${pick === i} onClick=${() => setPick(pick === i ? null : i)} style=${{ display: 'grid', gap: 6, textAlign: 'left', ...dim(i) }}>
-        ${pick === i && html`<span class="t-label" style=${{ fontSize: 9, position: 'absolute', marginTop: -14 }}>Your pick</span>`}
-        <span class="thumb" style=${{ width: '100%', height: 'auto', aspectRatio: '1', borderRadius: 16, outline: pick === i ? '2px solid var(--ink)' : 'none' }}><img src=${asset(p.image)} alt="" /></span>
-        <span style=${{ fontSize: 12, lineHeight: '15px' }}>${p.name}</span></button>`)}</div>
-      ${(pick !== null || data.verdict) && html`<div class="fade-up" key=${pick} style=${{ display: 'flex', gap: 8, margin: '16px 0 4px', fontSize: 13, lineHeight: '19px', color: 'var(--graphite)' }}>
-        <span style=${{ flex: 'none', marginTop: 1 }}><${Icon} name="logo" size=${16} /></span>
-        <span>${pick !== null ? `${pickName} it is. If you can’t spot it on the shelf, ask the staff.` : data.verdict}</span></div>`}
-      ${pick !== null && html`<div style=${{ margin: '14px 0 4px' }}><${Button} onClick=${() => app.push('staff-show', { id: ps[pick].id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}></div>`}
-      <div style=${{ margin: '16px 0 6px' }}><${Pills} items=${[{ id: 'diff', label: 'Differences' }, { id: 'all', label: 'Everything' }]} value=${view} onChange=${setView} /></div>
-      ${view === 'all' && data.same.length > 0 && html`<${Label} style=${{ margin: '18px 0 8px' }}>Same on all ${n === 3 ? 'three' : 'two'}</${Label}>
-        ${data.same.map(r => html`<div key=${r.label} class="glass glass-sm" style=${{ borderRadius: 16, padding: '12px', textAlign: 'center', fontSize: 13, color: 'var(--graphite)' }}>${r.cells[0]}</div>`)}`}
-      <div key=${view} class="stagger">${rows.map(r => { const max = r.bars && Math.max(...r.bars);
-        return html`<div key=${r.label}><${Label} style=${{ margin: '18px 0 8px' }}>${r.label}</${Label}>
-          <div style=${cols}>${r.cells.map((c, i) => html`<div key=${i} class="glass glass-sm" style=${{ borderRadius: 16, minHeight: 56, padding: '8px', display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 13, lineHeight: '17px', position: 'relative', overflow: 'hidden',
-              outline: r.alert && c !== 'None' && c !== 'Not listed' ? '1.5px solid var(--ink)' : 'none', ...dim(i) }}>
-            ${r.bars && html`<span aria-hidden="true" style=${{ position: 'absolute', left: 0, bottom: 0, width: '100%', height: `${(r.bars[i] / max) * 100}%`, background: 'rgba(26,26,26,.07)' }}></span>`}
-            <span style=${{ position: 'relative' }}>${r.alert && c !== 'None' && c !== 'Not listed' && html`<${Icon} name="warn" size=${12} /> `}${c}</span></div>`)}</div></div>`; })}</div>
+      <h1 class="t-title" style=${{ marginTop: 12 }}>Compare ${n} ${data.kind}</h1>
+      <div style=${{ ...cols, marginTop: 24, minHeight: 160, alignItems: 'start' }}>${ps.map((p, i) => html`<button key=${p.id} class="press" aria-pressed=${pick === i} onClick=${() => setPick(pick === i ? null : i)} style=${{ position: 'relative', display: 'block', textAlign: 'left', ...dim(i) }}>
+        <span aria-hidden=${pick !== i} style=${{ position: 'absolute', top: -22, left: 0, font: '500 12px/16px var(--mono)', letterSpacing: '.02em', textTransform: 'uppercase', color: 'var(--ink)', opacity: pick === i ? 1 : 0, transition: `opacity ${SA}` }}>Your pick</span>
+        <span class="thumb" style=${{ width: '100%', height: 'auto', aspectRatio: '1', borderRadius: 20, boxShadow: pick === i ? 'inset 0 0 0 1px var(--ink)' : 'inset 0 0 0 0 var(--ink)', transition: `box-shadow ${SA}` }}><img src=${asset(p.image)} alt="" style=${{ width: '81.8%' }} /></span>
+        <span style=${{ display: 'block', marginTop: 12, font: '400 13px/18px var(--sans)', color: 'var(--ink)' }}>${p.name}</span></button>`)}</div>
+      ${(pick !== null || data.verdict) && html`<div class="anim-fade" key=${pick} style=${{ display: 'flex', gap: 8, marginTop: 16 }}>
+        <span style=${{ flex: 'none', display: 'flex', marginLeft: -4 }}><${Icon} name="logo" size=${24} /></span>
+        <p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>${pick !== null ? `${pickName} it is. If you can’t spot it on the shelf, ask the staff.` : data.verdict}</p></div>`}
+      ${pick !== null && html`<div style=${{ marginTop: 32 }}><${Button} onClick=${() => app.push('staff-show', { id: ps[pick].id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}></div>`}
+      <div style=${{ margin: '30px 0 -2px' }}><${Pills} items=${[{ id: 'diff', label: 'Differences' }, { id: 'all', label: 'Everything' }]} value=${view} onChange=${setView} /></div>
+      ${view === 'all' && data.same.length > 0 && html`<div class="anim-fade" style=${{ marginTop: 40 }}><p class="sources">Same on all ${word}</p>
+        <div style=${{ marginTop: 12, minHeight: 56, borderRadius: 16, background: 'var(--paper)', padding: '17px 16px', textAlign: 'center', font: '400 14px/22px var(--sans)', ...muted }}>${sameText}</div></div>`}
+      ${rows.map(r => html`<div key=${r.label} style=${{ marginTop: 40 }}><p class="sources">${r.label}</p>
+        <div style=${{ ...cols, marginTop: 12 }}>${r.cells.map((c, i) => cell(r, c, i))}</div></div>`)}
     </div>
-    <${AskBar} placeholder=${`Ask about these ${n === 3 ? 'three' : 'two'}`} trailing="more" onTrailing=${() => setMenu(true)}
+    <div class="bottom-fade"></div>
+    <${AskBar} placeholder=${`Ask about these ${word}`} trailing="more" onTrailing=${() => setMenu(true)}
       onAsk=${q => { app.addHistory({ q, kind: 'compare', label: `Compare · ${n} ${data.kind}` }); app.push('results', { q: `${q} ${data.kind}` }); }} />
     ${menu && html`<${Menu} onClose=${() => setMenu(false)} items=${[{ icon: 'share', label: 'Share', onClick: share }, { icon: 'trash', label: 'Remove a product', onClick: () => setRemove(true) }]} />`}
     ${remove && html`<${Picker} title="Remove a product" list=${ps} onPick=${id => { app.removeFromCompare(id); setRemove(false); setPick(null); }} onClose=${() => setRemove(false)} />`}

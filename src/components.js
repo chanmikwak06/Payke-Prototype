@@ -53,8 +53,8 @@ export const GlassIcon = ({ icon, label, onClick, lg, children, className }) => 
   <button class=${cx('g-icon press', lg && 'lg', className)} aria-label=${label} onClick=${onClick}>
     <span class=${cx('glass', !lg && 'glass-sm')}>${children || html`<${Icon} name=${icon} size=${lg ? 24 : 20} />`}</span></button>`;
 
-export const Button = ({ children, onClick, disabled, dark, sm, className, type = 'button' }) => html`
-  <button type=${type} class=${cx('btn press', dark ? 'btn-dark' : 'glass', sm && 'sm', className)} onClick=${onClick} disabled=${disabled}>${children}</button>`;
+export const Button = ({ children, onClick, disabled, dark, sm, className, style, type = 'button' }) => html`
+  <button type=${type} class=${cx('btn press', dark ? 'btn-dark' : 'glass', sm && 'sm', className)} style=${style} onClick=${onClick} disabled=${disabled}>${children}</button>`;
 
 export function TopBar({ back = true, onBack, right, center, close, fade }) {
   const app = useApp();
@@ -152,8 +152,8 @@ export function ProductRow({ p, sub, meta, note, onClick }) {
       <span class="t-mono">${meta ?? (p.category === 'drinks' && p.sizeNote ? p.sizeNote : priceMeta(p))}</span></span></button>`;
 }
 
-export const ListRow = ({ icon, label, value, onClick, chevron = true }) => html`
-  <button class=${cx('lrow press', icon && 'has-icon')} onClick=${onClick}>${icon && html`<${Icon} name=${icon} size=${24} />`}<span>${label}</span>
+export const ListRow = ({ icon, label, value, onClick, chevron = true, style }) => html`
+  <button class=${cx('lrow press', icon && 'has-icon')} style=${style} onClick=${onClick}>${icon && html`<${Icon} name=${icon} size=${24} />`}<span>${label}</span>
     ${value && html`<span class="val">${value}</span>`}${chevron && html`<span class="chev" style=${{ marginLeft: value ? -12 : 'auto' }}><${Icon} name="chevR" size=${24} /></span>`}</button>`;
 
 export const Pills = ({ items, value, onChange, multi }) => html`

@@ -198,7 +198,6 @@ export const byJan = code => PRODUCTS.find(p => p.jan && p.jan === String(code).
 export const usd = yenValue => `$${(yenValue / USD_RATE).toFixed(2)}`;
 export const per10 = p => (p.grams ? Math.round(p.price / p.grams * 10) : null);
 
-// Stores near "you" for Where to find (P5). Positions, stock and prices are illustrative.
 // Stores around you (P5). ILLUSTRATIVE: positions, stock and walk times copied from the Figma P5 example;
 // prices scale the product's typical price by each store's factor (Senka: ¥528 / 538 / 548 / 660 / 715).
 // dx/dy: pin offset from "you" on the 402-wide map; side: which side the price label sits.

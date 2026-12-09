@@ -18,6 +18,16 @@ test scans without a camera, simulate offline, reset). Under 760 px wide the app
 Camera and microphone need a secure origin: `localhost` works on this computer. To use it on a phone, host the
 folder on any HTTPS static host (for example GitHub Pages). It's plain files, with no build step.
 
+### With live product data (US · Korea · Japan)
+
+```bash
+node server/index.mjs        # app + product API on http://localhost:4193
+```
+
+The server merges Open Food Facts, Open Beauty Facts, UPCitemdb and USDA (no keys needed), plus Yahoo! JAPAN,
+Rakuten, Naver and MFDS once you add their free keys to `server/.env`. Unknown barcodes then open a real product
+page and searches show matching products. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for the sources, their limits, and the keys to create.
+
 ## What works, and what's simulated
 
 | Feature | Status | How |

@@ -97,7 +97,7 @@ function Panel() {
       <button class="btn-s" onClick=${app.resetAll}>Reset prototype</button></div>
     <div class="legend"><h2>What’s real</h2><ul>
       <li><span class="tag tag-live">Live</span>Barcode scanning with the camera (native detector or ZXing), photo barcode reading, typed JAN with check digit</li>
-      <li><span class="tag tag-live">Live</span>Unknown barcodes looked up in Open Food Facts / Open Beauty Facts</li>
+      <li><span class="tag tag-live">Live</span>Unknown barcodes and product search through the Payke server (Open Food Facts, Open Beauty Facts, UPCitemdb, USDA; more with keys) · run <code>node server/index.mjs</code>. Without it, barcodes go straight to Open Food Facts / Open Beauty Facts</li>
       <li><span class="tag tag-live">Live</span>Voice input and mic-level light bars (Chrome, Safari), Japanese read aloud for staff, share, copy, directions, flash, offline detection</li>
       <li><span class="tag tag-live">Live</span>Saved, Recent, Compare and history persist on this device</li>
       <li><span class="tag tag-data">Real data</span>8 Japanese products, product photos from your Figma file, 6 JANs verified in open databases</li>

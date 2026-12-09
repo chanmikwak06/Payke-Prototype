@@ -115,7 +115,11 @@ export function askAboutProduct(question, productId, profile) {
       next: [alertsHit.includes('fragrance') ? `Show fragrance-free ${p.type.toLowerCase()}es` : 'Is it tax-free?', 'How do I use it?'] };
   }
   if (has(q, 'how do i use', 'how to use', 'use it', 'directions', 'apply')) {
+    if (!p.howTo.length) return { ...base, lead: 'The sources don’t list directions for this one. The package will, and staff can help.', points: [], sources: src(p.ingredientsSource), next: ['Ask staff'] };
     return { ...base, lead: `${p.howTo.length} steps, from the package:`, steps: p.howTo, sources: src(p.howToSource), next: ['Is it OK for sensitive skin?', 'Where can I find it?'] };
+  }
+  if (!p.price && has(q, 'where', 'find', 'near', 'store', 'buy', 'cheapest', 'price', 'cost', 'worth', 'value', 'expensive', 'cheap')) {
+    return { ...base, lead: 'Payke doesn’t have store prices for this one yet. Staff can point you to it.', points: [], sources: src(p.ingredientsSource), next: ['Ask staff'] };
   }
   if (has(q, 'where', 'find', 'near', 'store', 'buy', 'cheapest')) {
     const best = [...STORES].filter(s => s.stock !== 'out').sort((a, b) => a.factor - b.factor)[0];

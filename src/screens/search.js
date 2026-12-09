@@ -1,10 +1,11 @@
 // 02 · Search & Discovery (Figma 619:22662): Q1 Results — All, Q2 filtered, Q3 Possible match, Q4 Not sure yet.
 // A question gets an answer, not a feed: Payke repeats your words, says why each product fits, and shows sources.
-import { html, useState, useMemo, asset } from '../lib.js';
+import { html, useState, useMemo, useEffect, asset } from '../lib.js';
 import { useApp } from '../store.js';
-import { Screen, TopBar, GlassIcon, ProductRow, Pills, Button, AskBar, Icon, priceMeta } from '../components.js';
+import { Screen, TopBar, GlassIcon, ProductRow, Pills, Button, AskBar, Icon, priceMeta, Thumb } from '../components.js';
 import { byId, CATEGORIES } from '../data/products.js';
 import { ask } from '../services/ai.js';
+import { searchProducts, lookupProduct, toLocal, COUNTRY } from '../services/catalog.js';
 
 // Q1: 26 mark · gap 10 · question 20/26, 12 below the nav.
 const Question = ({ children }) => html`<div style=${{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '12px 0 0' }}>
@@ -16,6 +17,16 @@ export function Results({ params }) {
   const [filter, setFilter] = useState('all');
   const followUp = q => { app.addHistory({ q, kind: 'search', label: 'Search' }); app.replace('results', { q }); };
   const open = (id, how = 'Opened from a search') => { app.addRecent(id, how); app.push('product', { id }); };
+  // Beyond Payke's own list: matching products from the open databases, via the Payke server (when it is running).
+  const [more, setMore] = useState(null); const [opening, setOpening] = useState(null);
+  useEffect(() => { let on = true; setMore(null);
+    if (params.q && !params.possible && app.online) searchProducts(params.q, COUNTRY[app.profile.country]).then(r => on && setMore(r || null));
+    return () => { on = false; }; }, [params.q]);
+  const openLive = async item => {
+    setOpening(item.code);
+    const m = await lookupProduct(item.code); setOpening(null);
+    if (m) open(toLocal(m).id, 'Opened from open databases'); else app.say('Couldn’t load that product · try again');
+  };
 
   let body;
   if (res.kind === 'results') {
@@ -45,7 +56,12 @@ export function Results({ params }) {
 
   return html`<${Screen} label="Search results">
     <${TopBar} fade right=${html`<${GlassIcon} icon="bookmark" label="Saved" onClick=${() => app.push('saved')} />`} />
-    <div class="body"><${Question}>${params.q}</${Question}>${body}</div>
+    <div class="body"><${Question}>${params.q}</${Question}>${body}
+      ${more?.length > 0 && html`<p class="sources" style=${{ marginTop: 32 }}>More from open product databases · not checked by Payke</p>
+        <div style=${{ marginTop: 4 }}>${more.slice(0, 5).map(x => html`<button key=${x.code} class="prow press" onClick=${() => openLive(x)} style=${{ opacity: opening && opening !== x.code ? 0.5 : 1 }}>
+          <${Thumb} p=${{ image: x.image }} /><span style=${{ flex: 1, minWidth: 0, textAlign: 'left' }}><span style=${{ display: 'block', font: '500 16px/20px var(--sans)' }}>${x.name}</span>
+          <span style=${{ display: 'block', marginTop: 2, font: '400 12px/16px var(--mono)', color: '#6b6b6b', textTransform: 'uppercase' }}>${[x.brand, x.size].filter(Boolean).join(' · ') || x.source}</span></span>
+          ${opening === x.code ? html`<span class="t-mono" style=${{ fontSize: 11 }}>Loading…</span>` : html`<${Icon} name="chevR" size=${20} />`}</button>`)}</div>`}</div>
     <div class="bottom-fade"></div>
     <${AskBar} placeholder="Ask a follow-up" onAsk=${followUp} />
   </${Screen}>`;

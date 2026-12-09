@@ -5,6 +5,7 @@ import { useApp } from '../store.js';
 import { Screen, TopBar, Button, Icon, Sheet, Thumb, priceMeta, GlassIcon, AskBar, ListRow, Label } from '../components.js';
 import { byJan, byId, PRODUCTS } from '../data/products.js';
 import { startCamera, stopStream, scanVideo, scanImage, lookupBarcode, validEan, vibrate } from '../services/device.js';
+import { lookupProduct, toLocal } from '../services/catalog.js';
 
 const corner = (pos, tight) => { // S0 permission art only
   const base = { position: 'absolute', width: 44, height: 44, borderColor: '#fff', borderStyle: 'solid', transition: 'all .3s cubic-bezier(0.34,1.4,0.64,1)', pointerEvents: 'none' };
@@ -142,6 +143,7 @@ export function Scan({ params }) {
 }
 
 // S6 · Type the barcode number
+const okLen = c => [8, 12, 13].includes(c.length); // EAN-8, UPC-A (US), EAN-13 / JAN
 export function ScanType() {
   const app = useApp(); const open = useOpenProduct();
   const [code, setCode] = useState('');
@@ -151,7 +153,7 @@ export function ScanType() {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   });
   const look = () => {
-    if (!(code.length === 8 || code.length === 13)) return app.say('Barcodes are 8 or 13 digits');
+    if (!okLen(code)) return app.say('Barcodes are 8, 12 or 13 digits');
     if (!validEan(code)) return app.say('That number doesn’t check out · try again');
     const p = byJan(code);
     if (p) open(p.id, 'Typed · barcode'); else app.push('scan-unknown', { code });
@@ -160,11 +162,11 @@ export function ScanType() {
     <${TopBar} />
     <div class="body no-pad-b">
       <h1 class="t-title" style=${{ marginTop: 12 }}>Type the barcode number</h1>
-      <p class="sources" style=${{ marginTop: 6 }}>8 or 13 digits, printed under the bars</p>
+      <p class="sources" style=${{ marginTop: 6 }}>8, 12 or 13 digits, printed under the bars</p>
       <div class="glass" style=${{ marginTop: 16, height: 56, borderRadius: 28, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px 0 20px' }}>
         <span style=${{ font: '400 15px/20px var(--mono)', display: 'flex', alignItems: 'center' }}>${code}<i style=${{ width: 2, height: 22, marginLeft: 7, background: 'var(--ink)', animation: 'blink 1s steps(2) infinite' }}></i></span>
         <span class="sources">${code.length}</span></div>
-      <div style=${{ marginTop: 16 }}><button class="btn glass press" style=${{ width: 'auto' }} disabled=${!(code.length === 8 || code.length === 13)} onClick=${look}>Look up</button></div>
+      <div style=${{ marginTop: 16 }}><button class="btn glass press" style=${{ width: 'auto' }} disabled=${!okLen(code)} onClick=${look}>Look up</button></div>
     </div>
     <div style=${{ background: '#d4d4d4', padding: '6px 6px calc(var(--safe-bottom) + 41px)', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6, flex: 'none' }}>  ${/* S6 keypad: keys 126 × 48 r8, gap 6, 20/26 Inter Medium */''}
       ${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(k => k === '' ? html`<span key="sp"></span>` : html`<button key=${k} class="press" aria-label=${k === 'del' ? 'Delete' : k}
@@ -175,18 +177,30 @@ export function ScanType() {
 
 // S5 · This barcode isn’t in Payke yet — with a live lookup in the open product databases.
 export function ScanUnknown({ params }) {
-  const app = useApp(); const [hit, setHit] = useState(undefined);
-  useEffect(() => { let on = true; if (app.online) lookupBarcode(params.code).then(r => on && setHit(r)); else setHit(null); return () => { on = false; }; }, [params.code]);
+  const app = useApp(); const [hit, setHit] = useState(undefined); const [live, setLive] = useState(null);
+  useEffect(() => { // Payke server first (merged sources); without it, the open databases straight from the browser.
+    let on = true;
+    if (!app.online) { setHit(null); return; }
+    lookupProduct(params.code).then(async m => {
+      if (!on) return;
+      if (m) { const p = toLocal(m); setLive(p); setHit({ name: p.name, brand: p.brand, size: p.size, image: p.image, source: m.sources.map(s => s.name).join(' · ') }); return; }
+      const r = m === undefined ? await lookupBarcode(params.code) : null;
+      if (on) setHit(r);
+    });
+    return () => { on = false; };
+  }, [params.code]);
   return html`<${Screen} label="Barcode not in Payke">
     <${TopBar} close />
     <div class="body">
       <p class="sources" style=${{ marginTop: 12 }}>Barcode ${params.code}</p>
       <h1 class="t-title" style=${{ margin: '6px 0 10px' }}>This barcode isn’t in Payke yet</h1>
-      <p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>The front of the pack usually tells us more than the number. Try one of these:</p>
+      <p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>${hit ? 'But the open product databases know it. Their details aren’t checked by Payke yet.' : 'The front of the pack usually tells us more than the number. Try one of these:'}</p>
       ${hit === undefined && html`<p class="t-mono" style=${{ marginTop: 14, fontSize: 11 }}>Checking open product databases…</p>`}
+      ${hit === null && app.online && html`<p class="t-mono" style=${{ marginTop: 14, fontSize: 11 }}>Not in the open product databases either.</p>`}
       ${hit && html`<div class="glass fade-up" style=${{ marginTop: 16, borderRadius: 18, padding: 12, display: 'flex', gap: 12, alignItems: 'center' }}>
         ${hit.image && html`<${Thumb} p=${{ image: hit.image }} size=${48} />`}<div style=${{ minWidth: 0 }}><p class="t-body" style=${{ fontSize: 15 }}>${hit.name || 'Unnamed product'}</p>
-        <p class="t-small" style=${{ fontSize: 12 }}>${[hit.brand, hit.size].filter(Boolean).join(' · ')}</p><p class="sources">Found in ${hit.source} · not checked by Payke</p></div></div>`}
+        <p class="t-small" style=${{ fontSize: 12 }}>${[hit.brand, hit.size].filter(Boolean).join(' · ')}</p><p class="sources">Found in ${hit.source} · not checked by Payke</p></div></div>
+        ${live && html`<div style=${{ marginTop: 12 }}><${Button} onClick=${() => { app.addRecent(live.id, 'Scanned · open databases'); app.push('product', { id: live.id }); }}>Open what we found</${Button}></div>`}`}
       <div style=${{ marginTop: 20 }}>
         <${ListRow} icon="camera" label="Take a photo of the front" onClick=${() => app.push('scan', { mode: 'photo' })} />
         <${ListRow} icon="search" label="Search by name" onClick=${() => (hit?.name ? app.push('results', { q: hit.name }) : app.reset('home'))} />

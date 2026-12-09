@@ -5,7 +5,7 @@ import htm from 'htm';
 export const html = htm.bind(React.createElement);
 export const { useState, useEffect, useRef, useContext, createContext, useCallback, useMemo, useLayoutEffect, Fragment } = React;
 
-export const asset = path => new URL('./assets/' + path, document.baseURI).href;
+export const asset = path => (!path ? '' : /^(https?:|data:)/.test(path) ? path : new URL('./assets/' + path, document.baseURI).href);  // live products carry absolute image URLs
 export const cx = (...parts) => parts.filter(Boolean).join(' ');
 export const yen = n => `¥${Math.round(n).toLocaleString('en-US')}`;
 export const sleep = ms => new Promise(r => setTimeout(r, ms));

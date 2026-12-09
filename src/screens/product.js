@@ -34,26 +34,29 @@ export function Product({ params }) {
     <${TopBar} fade />
     <div class="body" ref=${scroller}>
       <div class="fade-up" style=${{ marginTop: 4, height: 300, borderRadius: 28, background: 'var(--paper)', display: 'flex', justifyContent: 'center', paddingTop: 25 }}>
-        <img src=${asset(p.image)} alt=${p.name} style=${{ width: 250, height: 250, objectFit: 'contain', mixBlendMode: 'multiply' }} /></div>
+        ${p.image ? html`<img src=${asset(p.image)} alt=${p.name} style=${{ width: 250, height: 250, objectFit: 'contain', mixBlendMode: 'multiply' }} />`
+          : html`<p class="sources" style=${{ alignSelf: 'center', marginTop: -25 }}>No photo in the sources yet</p>`}</div>
       <div style=${{ position: 'relative', marginTop: 20, paddingRight: 54 }}>
         <h1 class="t-title">${p.name}</h1>
         <p lang="ja" style=${{ ...mono13, marginTop: 4, fontFamily: '"Noto Sans JP", var(--sans)' }}>${p.nameJa}</p>
         <p style=${{ margin: '12px 0 0', display: 'flex', alignItems: 'baseline', gap: 8 }}>${p.price
-          ? html`<span style=${{ font: '500 22px/28px var(--sans)', letterSpacing: '-0.22px' }}>≈ ${yen(p.price)}</span><span style=${mono13}>${usd(p.price)}${p.priceFor ? ` · for ${p.priceFor}` : ''} · ${p.size}</span>`
+          ? html`<span style=${{ font: '500 22px/28px var(--sans)', letterSpacing: '-0.22px' }}>≈ ${yen(p.price)}</span><span style=${mono13}>${[usd(p.price), p.priceFor && `for ${p.priceFor}`, p.priceNote, p.size].filter(Boolean).join(' · ')}</span>`
           : html`<span style=${mono13}>${p.size} · price not listed</span>`}</p>
-        <div style=${{ position: 'absolute', right: -4, top: -4 }}><${GlassIcon} icon="pin" label="Where to find" onClick=${() => app.push('where', { id: p.id })} /></div></div>
+        ${!p.live && html`<div style=${{ position: 'absolute', right: -4, top: -4 }}><${GlassIcon} icon="pin" label="Where to find" onClick=${() => app.push('where', { id: p.id })} /></div>`}</div>
       ${p.contains === null ? html`<div style=${{ marginTop: 18 }}><${AlertBanner} icon="info">Payke can’t check your alerts yet: no ingredient list for this one</${AlertBanner}></div>`
         : hits.length ? html`<div style=${{ marginTop: 18 }}><${AlertBanner}>Contains ${hits.map(alertLabel).join(' and ').toLowerCase()}, ${hits.length > 1 ? 'two' : 'one'} of your alerts</${AlertBanner}></div>` : null}
       <div ref=${tabsRef} style=${{ marginTop: 20 }}><${Tabs} value=${tab} onChange=${pickTab} items=${[{ id: 'overview', label: 'Overview' }, { id: 'ingredients', label: 'Ingredients' }, { id: 'how', label: 'How to use' }]} /></div>
       <div key=${tab} style=${{ paddingTop: 16, animation: `fade-in ${tab === 'how' ? 400 : 450}ms cubic-bezier(0.32,0.72,0,1) both` }}>
         ${tab === 'overview' && html`<p style=${{ margin: 0, font: '400 15px/22px var(--sans)', color: 'var(--graphite)' }}>${p.summary.split(/(?<=\.)\s/)[0]}</p>
-          <div class="facts">${p.glance.map(([k, v]) => html`<div key=${k}><span>${k}</span><b style=${v === 'Not listed' ? { color: '#6b6b6b', fontWeight: 400 } : null}>${v}</b></div>`)}</div>`}
+          <div class="facts">${p.glance.map(([k, v]) => html`<div key=${k}><span>${k}</span><b style=${v === 'Not listed' ? { color: '#6b6b6b', fontWeight: 400 } : null}>${v}</b></div>`)}</div>
+          ${p.live && html`<p class="sources" style=${{ marginTop: 12 }}>From ${p.sources.map(s => s.name).join(' · ')} · not checked by Payke</p>`}`}
         ${tab === 'ingredients' && (p.ingredients ? html`<p class="sources" style=${{ marginBottom: 8 }}>Checked against your alerts</p>
           ${p.ingredients.map(i => { const mine = i.alert && app.profile.alerts.includes(i.alert);
-            return html`<div key=${i.name} class="kv tall"><span class="name">${i.name}</span><span class=${cx('chip', mine && 'dark')}>${mine ? 'Your alert' : i.role}</span></div>`; })}
+            return html`<div key=${i.name} class="kv tall"><span class="name">${i.name}</span>${(mine || i.role) && html`<span class=${cx('chip', mine && 'dark')}>${mine ? 'Your alert' : i.role}</span>`}</div>`; })}
           <p class="sources" style=${{ marginTop: 12 }}>${p.ingredientsSource}</p>`
           : html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed. Payke never fills gaps with guesses; ask staff or check the box.</p>`)}
-        ${tab === 'how' && html`<p class="sources" style=${{ marginBottom: 8 }}>Directions · from the package</p>
+        ${tab === 'how' && !p.howTo.length && html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed in the sources. Check the package, or ask staff.</p>`}
+        ${tab === 'how' && p.howTo.length > 0 && html`<p class="sources" style=${{ marginBottom: 8 }}>Directions · from the package</p>
           ${p.howTo.map((s, i) => html`<div key=${s} class="kv tall" style=${{ justifyContent: 'flex-start', gap: 0 }}><span style=${{ width: 40, flex: 'none', font: '500 12px/16px var(--mono)', letterSpacing: '.02em', color: '#6b6b6b' }}>0${i + 1}</span><span class="name">${s}</span></div>`)}
           <p class="sources" style=${{ marginTop: 12 }}>${p.howToSource}</p>`}
       </div>
@@ -71,7 +74,7 @@ export function Product({ params }) {
       { icon: app.isSaved(p.id) ? 'bookmarkFill' : 'bookmark', label: app.isSaved(p.id) ? 'Saved' : 'Save', onClick: () => app.toggleSave(p.id) },
       { icon: 'compare', label: 'Compare', onClick: () => { app.addToCompare(p.id); app.push('compare'); } },
       { icon: 'share', label: 'Share', onClick: share },
-      { icon: 'pin', label: 'Where to find', onClick: () => app.push('where', { id: p.id }) },
+      ...(p.live ? [] : [{ icon: 'pin', label: 'Where to find', onClick: () => app.push('where', { id: p.id }) }]),
       { icon: 'logo', label: 'Back to Home', onClick: () => app.reset('home') }]} />`}
   </${Screen}>`;
 }

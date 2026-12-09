@@ -193,8 +193,14 @@ export const PRODUCTS = [
   },
 ];
 
-export const byId = id => PRODUCTS.find(p => p.id === id);
-export const byJan = code => PRODUCTS.find(p => p.jan && p.jan === String(code).trim());
+// Products found live through the Payke server (services/catalog.js), kept on this device so Saved and Recent can reopen them.
+const LIVE = new Map((() => { try { return JSON.parse(localStorage.getItem('payke.live') || '[]'); } catch { return []; } })());
+export function registerLive(p) {
+  LIVE.set(p.id, p);
+  try { localStorage.setItem('payke.live', JSON.stringify([...LIVE].slice(-50))); } catch { /* storage full or blocked */ }
+}
+export const byId = id => PRODUCTS.find(p => p.id === id) || LIVE.get(id);
+export const byJan = code => PRODUCTS.find(p => p.jan && p.jan === String(code).trim()) || LIVE.get(`live-${String(code).trim()}`);
 export const usd = yenValue => `$${(yenValue / USD_RATE).toFixed(2)}`;
 export const per10 = p => (p.grams ? Math.round(p.price / p.grams * 10) : null);
 

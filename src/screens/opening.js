@@ -11,6 +11,10 @@ import { Screen, Button } from '../components.js';
 // Figma connection: Splash (frame) · AFTER_TIMEOUT 2 s → S0a Opening · Discover · instant
 // The v4 video (Splash Screen_v.4.mp4, 24 fps) plays as plain white in Chrome and Safari's <video>, so its frames
 // 0–30 are played on a canvas instead; frames 30–119 are identical. Its last frame matches S0a's first frame.
+// The video's mark (131 × 134, centre 201, 437) is drawn at the Home mark's size and place (H1 ink 108 × 111, centre 201.4, 408.5),
+// so the splash lands exactly on Home. Canvas units are 3 per pt (cover crops 0.33 pt each side).
+const FIT_S = 0.825;
+const FIT = [FIT_S, 0, 0, FIT_S, (201.35 + 0.333) * 3 - FIT_S * 604.0, 408.5 * 3 - FIT_S * 1310.6];
 const SPLASH = Array.from({ length: 31 }, (_, i) => asset(`splash/frames/f${String(i).padStart(2, '0')}.webp`));
 export function Splash() {
   const app = useApp(); const cv = useRef();
@@ -24,7 +28,7 @@ export function Splash() {
         const draw = now => {
           t0 ??= now;
           const f = reducedMotion() ? 30 : Math.min(30, Math.floor((now - t0) * 24 / 1000));
-          if (f !== last) { x.drawImage(imgs[f], 0, 0); last = f; }
+          if (f !== last) { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#fff'; x.fillRect(0, 0, 1208, 2622); x.setTransform(...FIT); x.drawImage(imgs[f], 0, 0); last = f; }
           if (f < 30) raf = requestAnimationFrame(draw);
         };
         raf = requestAnimationFrame(draw);
@@ -49,15 +53,16 @@ const drop = (o0, o1, y1, y2, y3) => [fade(o0, o1), ['y', [-480, -480, 0, -12, 0
 const word = (a, b, c, d) => [['y', [120, 120, 0, 0, -120, -120], [0, a, b, c, d, 1], ['linear', EXPO, 'linear', 'easeIn', 'linear']]];
 const GT = [0, 0.0322, 0.1477, 0.4349, 0.5369, 0.5503, 0.698, 1];
 const GE = ['linear', EXPO, 'linear', EXPO, 'linear', IOS, 'linear'];
-const glyphScale = ['scale', [0.73, 0.73, 0.66, 0.66, 1, 1], [0, 0.4349, 0.5369, 0.5503, 0.698, 1], ['linear', EXPO, 'linear', IOS, 'linear']];
+// Start state = the splash's last frame, which is drawn at the Home mark's size (×0.825), so the glyphs open from there.
+const glyphScale = ['scale', [0.602, 0.602, 0.73, 0.73, 0.66, 0.66, 1, 1], GT, GE];
 
 const TRACKS = {
   logo: [['opacity', [0, 0, 1, 1], [0, 0.6497, 0.755, 1], ['linear', 'easeOut', 'linear']]],
   headline: [fade(0.6846, 0.8154), rise(20, 0.6846, 0.8658)],
   subline: [fade(0.7517, 0.8809), rise(12, 0.7517, 0.9362)],
   matcha: drop(0.596, 0.6094, 0.7114, 0.7517, 0.7919),
-  glyphR: [glyphScale, ['x', [-10.91, -10.91, 80.09, 80.09, 105.51, 105.51, 0, 0], GT, GE], ['y', [-24.89, -24.89, 7.11, 7.11, 8.31, 8.31, 0, 0], GT, GE]],
-  glyphL: [glyphScale, ['x', [10.91, 10.91, -80.09, -80.09, -105.51, -105.51, 0, 0], GT, GE], ['y', [-34.11, -34.11, -2.11, -2.11, -3.31, -3.31, 0, 0], GT, GE]],
+  glyphR: [glyphScale, ['x', [-15.9, -15.9, 80.09, 80.09, 105.51, 105.51, 0, 0], GT, GE], ['y', [-52.8, -52.8, 7.11, 7.11, 8.31, 8.31, 0, 0], GT, GE]],
+  glyphL: [glyphScale, ['x', [16.0, 16.0, -80.09, -80.09, -105.51, -105.51, 0, 0], GT, GE], ['y', [-66.2, -66.2, -2.11, -2.11, -3.31, -3.31, 0, 0], GT, GE]],
   sl1200: drop(0.6336, 0.647, 0.7584, 0.7987, 0.8389),
   rabbit: drop(0.5772, 0.5906, 0.6899, 0.7282, 0.7685),
   melano: drop(0.6711, 0.6846, 0.8054, 0.8456, 0.8859),

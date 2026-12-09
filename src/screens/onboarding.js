@@ -178,6 +178,10 @@ export function Ready() {
       await sleep(100);
       await Promise.all([animate(q('chev-l'), { x: 92 }, b), animate(q('chev-r'), { x: -83 }, b)]);
       await sleep(250);
+      // O6b → H1 (SA 700 expo): the chevrons land on the Home mark's ink (H1: L 147.2, 373.9 · R 196.1, 353.1) while the
+      // rest of O6 fades; Home then dissolves in around a mark that is already in place.
+      await Promise.all([animate(q('chev-l'), { x: 138.0, y: 3.9 }, a), animate(q('chev-r'), { x: -135.5, y: 3.9 }, a),
+        ...['code', 'footer', 'back'].map(k => animate(q(k), { opacity: 0 }, { duration: 0.35, ease: 'easeOut' }))]);
     }
     app.setOnboarded(true); app.reset('home');
   };
@@ -187,7 +191,7 @@ export function Ready() {
     ['Interests', label(profile.interests, CATEGORIES), true], ['Alerts', label(profile.alerts, ALERTS), true], ['Priority', PRIORITIES.find(p => p.id === profile.priority)?.label || 'None']];
   return html`<${Screen} label="You’re all set"><div ref=${root} style=${{ display: 'contents' }}>
     <div style=${{ height: 52, position: 'relative', flex: 'none', zIndex: 2 }}>
-      <button class="press glass glass-sm" aria-label="Back" onClick=${() => app.pop()} style=${{ position: 'absolute', left: 24, top: 4, width: 44, height: 44, borderRadius: 22, display: 'grid', placeItems: 'center' }}><${Icon} name="chevL" size=${22} /></button>
+      <button data-k="back" class="press glass glass-sm" aria-label="Back" onClick=${() => app.pop()} style=${{ position: 'absolute', left: 24, top: 4, width: 44, height: 44, borderRadius: 22, display: 'grid', placeItems: 'center' }}><${Icon} name="chevL" size=${22} /></button>
       <span data-k="ghost-skip" aria-hidden="true" class="btn sm glass glass-sm" style=${{ position: 'absolute', right: 24, top: 4, height: 44, padding: '0 16px', fontSize: 16, opacity: 0, pointerEvents: 'none' }}>Skip</span>
       <${ReadyCode} />
       <${Chevron} side="left" k="chev-l" left="calc(50% - 192px)" top=${305.7} />

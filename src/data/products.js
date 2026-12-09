@@ -99,7 +99,7 @@ export const PRODUCTS = [
   {
     id: 'tsujiri-matcha-milk', jan: '4901305410197', janVerified: 'OFF',
     name: 'Tsujiri Matcha Milk', nameJa: '辻利 抹茶ミルク', brand: 'Tsujiri (Kataoka)',
-    category: 'drinks', type: 'Powder', sub: 'Instant matcha latte, just add water', size: '200 g', price: 698, sizeNote: 'Powder',
+    category: 'drinks', type: 'Powder', sub: 'Instant matcha latte, just add water', size: '200 g', price: 698,
     image: 'products/tsujiri-matcha-milk.png', looks: ['green', 'pouch', 'bag', 'matcha', 'tea', 'powder'],
     summary: 'Uji matcha blended with milk and sugar. Stir into hot or cold water for a matcha latte.',
     glance: [['Type', 'Instant drink'], ['Energy', '76 kcal / 100 g prepared'], ['Allergens', 'Milk, soy'], ['Size', '200 g']],
@@ -194,7 +194,7 @@ export const PRODUCTS = [
 ];
 
 // Products found live through the Payke server (services/catalog.js), kept on this device so Saved and Recent can reopen them.
-const LIVE = new Map((() => { try { return JSON.parse(localStorage.getItem('payke.live') || '[]'); } catch { return []; } })());
+const LIVE = new Map((() => { try { return JSON.parse(localStorage.getItem('payke.live') || '[]').filter(([, p]) => p?.tags); } catch { return []; } })()); // drop entries saved before tags existed
 export function registerLive(p) {
   LIVE.set(p.id, p);
   try { localStorage.setItem('payke.live', JSON.stringify([...LIVE].slice(-50))); } catch { /* storage full or blocked */ }

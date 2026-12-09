@@ -149,7 +149,7 @@ export function ProductRow({ p, sub, meta, note, onClick }) {
     <${Thumb} p=${p} />
     <span class="txt"><span class="name">${p.name}</span><span class="t-small">${sub ?? p.sub}</span>
       ${note && html`<span class="note"><${Icon} name="warn" size=${12} />${note}</span>`}
-      <span class="t-mono">${meta ?? (p.category === 'drinks' && p.sizeNote ? p.sizeNote : priceMeta(p))}</span></span></button>`;
+      <span class="t-mono">${meta ?? priceMeta(p)}</span></span></button>`;
 }
 
 export const ListRow = ({ icon, label, value, onClick, chevron = true, style }) => html`

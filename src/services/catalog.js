@@ -59,6 +59,7 @@ export function toLocal(m) {
     summary: [m.brand && `${type} by ${m.brand}.`, `From ${m.sources.map(s => s.name).join(', ')}.`].filter(Boolean).join(' '),
     glance: [['Brand', m.brand], ['Size', m.size], n?.energyKcal != null && ['Energy', `${Math.round(n.energyKcal)} kcal / ${n.per}`], n?.sugars != null && ['Sugars', `${n.sugars} g / ${n.per}`], ['Barcode', m.code]]
       .filter(x => x && x[1]),
+    tags: [m.brand, m.size].filter(Boolean),
     contains,
     ingredients: parts ? parts.map(name => ({ name, role: '', alert: Object.keys(ALERT_WORDS).find(id => ALERT_WORDS[id].test(name)) })) : null,
     ingredientsSource: m.fieldSources?.ingredientsText ? `Source: ${via(m.fieldSources.ingredientsText)} · not checked by Payke` : '',

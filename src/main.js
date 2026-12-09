@@ -43,8 +43,10 @@ function Stack() {
     const a = (el, k) => el && k && anims.push(el.animate(k, opt));
     if (out.back) { a(outRef.current, enterK); a(topRef.current, underK); } else { a(topRef.current, enterK); a(outRef.current, underK); }
     let live = true;
-    Promise.all(anims.map(x => x.finished)).catch(() => {}).then(() => { if (!live) return; anims.forEach(x => x.cancel()); setOut(null); });
-    return () => { live = false; anims.forEach(x => x.cancel()); };
+    const done = () => { if (!live) return; live = false; anims.forEach(x => x.cancel()); setOut(null); };
+    Promise.all(anims.map(x => x.finished)).catch(() => {}).then(done);
+    const t = setTimeout(done, (out.trans.dur || 0) + 300); // a paused timeline (backgrounded tab) must not leave the old screen mounted
+    return () => { live = false; clearTimeout(t); anims.forEach(x => x.cancel()); };
   }, [out && out.n]);
 
   // iOS edge swipe back (system gesture)

@@ -80,7 +80,7 @@ function Panel() {
   const app = useApp(); const top = app.top;
   const go = (name, params) => (name === 'home' ? app.reset('home') : app.push(name, params));
   const testScan = code => { if (app.top.name !== 'scan') app.push('scan'); setTimeout(() => dispatchEvent(new CustomEvent('payke:scan', { detail: code })), app.top.name === 'scan' ? 0 : 1400); };
-  const jumps = [['Onboarding', () => app.reset('splash')], ['Home', () => go('home')], ['Results', () => go('results', { q: 'What do travelers pick up here?' })],
+  const jumps = [['Onboarding', () => { app.setOnboarded(false); app.reset('splash'); }], ['Home', () => go('home')], ['Results', () => go('results', { q: 'What do travelers pick up here?' })],
     ['Possible match', () => go('results', { q: 'Blue face wash in a tube?' })], ['Not sure yet', () => go('results', { q: 'The snack my friend posted, in a red box' })],
     ['Scan', () => go('scan')], ['Type number', () => go('scan-type')], ['Not in Payke', () => go('scan-unknown', { code: '4901234567894' })],
     ['Product', () => go('product', { id: 'senka-perfect-whip' })], ['Missing info', () => go('product', { id: 'tokyo-banana' })],

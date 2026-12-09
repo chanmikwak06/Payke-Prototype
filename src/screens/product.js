@@ -71,7 +71,8 @@ export function Product({ params }) {
       { icon: app.isSaved(p.id) ? 'bookmarkFill' : 'bookmark', label: app.isSaved(p.id) ? 'Saved' : 'Save', onClick: () => app.toggleSave(p.id) },
       { icon: 'compare', label: 'Compare', onClick: () => { app.addToCompare(p.id); app.push('compare'); } },
       { icon: 'share', label: 'Share', onClick: share },
-      { icon: 'pin', label: 'Where to find', onClick: () => app.push('where', { id: p.id }) }]} />`}
+      { icon: 'pin', label: 'Where to find', onClick: () => app.push('where', { id: p.id }) },
+      { icon: 'logo', label: 'Back to Home', onClick: () => app.reset('home') }]} />`}
   </${Screen}>`;
 }
 

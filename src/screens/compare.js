@@ -107,7 +107,7 @@ export function CompareView() {
     <div class="bottom-fade"></div>
     <${AskBar} placeholder=${`Ask about these ${word}`} trailing="more" onTrailing=${() => setMenu(true)}
       onAsk=${q => { app.addHistory({ q, kind: 'compare', label: `Compare · ${n} ${data.kind}` }); app.push('results', { q: `${q} ${data.kind}` }); }} />
-    ${menu && html`<${Menu} onClose=${() => setMenu(false)} items=${[{ icon: 'share', label: 'Share', onClick: share }, { icon: 'trash', label: 'Remove a product', onClick: () => setRemove(true) }]} />`}
+    ${menu && html`<${Menu} onClose=${() => setMenu(false)} items=${[{ icon: 'share', label: 'Share', onClick: share }, { icon: 'trash', label: 'Remove a product', onClick: () => setRemove(true) }, { icon: 'logo', label: 'Back to Home', onClick: () => app.reset('home') }]} />`}
     ${remove && html`<${Picker} title="Remove a product" list=${ps} onPick=${id => { app.removeFromCompare(id); setRemove(false); setPick(null); }} onClose=${() => setRemove(false)} />`}
   </${Screen}>`;
 }

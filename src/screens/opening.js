@@ -9,12 +9,33 @@ import { Screen, Button } from '../components.js';
 
 /* ---------- Splash: the "Splash video · v4" fill, full bleed under the status bar ---------- */
 // Figma connection: Splash (frame) · AFTER_TIMEOUT 2 s → S0a Opening · Discover · instant
+// The v4 video (Splash Screen_v.4.mp4, 24 fps) plays as plain white in Chrome and Safari's <video>, so its frames
+// 0–30 are played on a canvas instead; frames 30–119 are identical. Its last frame matches S0a's first frame.
+const SPLASH = Array.from({ length: 31 }, (_, i) => asset(`splash/frames/f${String(i).padStart(2, '0')}.webp`));
 export function Splash() {
-  const app = useApp();
-  useEffect(() => { const t = setTimeout(() => app.replace('welcome', { opening: true }, 'none'), 2000); return () => clearTimeout(t); }, []);
+  const app = useApp(); const cv = useRef();
+  useEffect(() => {
+    let raf, t, dead = false;
+    const imgs = SPLASH.map(src => Object.assign(new Image(), { src }));
+    Promise.all(imgs.map(i => i.decode())).catch(() => null).then(ok => {
+      if (dead) return;
+      if (ok) {
+        const x = cv.current.getContext('2d'); let t0, last = -1;
+        const draw = now => {
+          t0 ??= now;
+          const f = reducedMotion() ? 30 : Math.min(30, Math.floor((now - t0) * 24 / 1000));
+          if (f !== last) { x.drawImage(imgs[f], 0, 0); last = f; }
+          if (f < 30) raf = requestAnimationFrame(draw);
+        };
+        raf = requestAnimationFrame(draw);
+      }
+      t = setTimeout(() => app.replace('welcome', { opening: true }, 'none'), 2000);
+    });
+    return () => { dead = true; cancelAnimationFrame(raf); clearTimeout(t); };
+  }, []);
   return html`<${Screen} label="Payke">
-    <video src=${asset('splash/splash-v4.mp4')} autoplay muted playsinline preload="auto"
-      style=${{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#fff' }} aria-label="Payke"></video>
+    <canvas ref=${cv} width="1208" height="2622" role="img" aria-label="Payke"
+      style=${{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#fff' }}></canvas>
   </${Screen}>`;
 }
 

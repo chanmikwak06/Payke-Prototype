@@ -1,6 +1,6 @@
 // Onboarding survey · prototype_v.2 (Figma section 619:25098): O1–O5 → O6 Ready → Home. Splash and Welcome are in opening.js.
 // The same step screens are reused from Profile with { edit: true } (R1a–R1d): footer says Done, no Skip.
-import { html, useState, useEffect, useRef, asset, cx, sleep, reducedMotion } from '../lib.js';
+import { html, useState, useEffect, useRef, asset, sleep, reducedMotion } from '../lib.js';
 import { animate } from 'motion';
 import { useApp } from '../store.js';
 import { Screen, TopBar, Button, Icon, Sheet, Label } from '../components.js';
@@ -98,7 +98,7 @@ function DatesSheet({ onClose }) {
       ${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => html`<span key=${'h' + i} class="t-muted" style=${{ padding: 6, fontSize: 10 }}>${d}</span>`)}
       ${Array.from({ length: first }, (_, i) => html`<span key=${'e' + i}></span>`)}
       ${Array.from({ length: days }, (_, i) => { const v = iso(i + 1), on = v === from || v === to;
-        return html`<button key=${v} onClick=${() => tap(i + 1)} style=${{ height: 36, borderRadius: 18, background: on ? 'var(--ink)' : inRange(v) ? 'var(--paper)' : 'transparent', color: on ? '#fff' : 'inherit' }}>${i + 1}</button>`; })}</div>
+        return html`<button key=${v} onClick=${() => tap(i + 1)} class=${on ? 'day-on' : ''} style=${{ height: 40, borderRadius: 20, background: on ? undefined : inRange(v) ? 'var(--paper)' : 'transparent', color: 'var(--ink)' }}>${i + 1}</button>`; })}</div>
     <div class="stack-v" style=${{ marginTop: 16 }}>
       <${Button} disabled=${!(from && to)} onClick=${() => { app.setProfile(p => ({ ...p, dates: { from, to } })); onClose(); }}>Done</${Button}>
       <button class="link-btn" onClick=${() => { app.setProfile(p => ({ ...p, dates: null })); onClose(); }}>Clear dates</button></div>
@@ -109,29 +109,30 @@ export function Interests({ params }) {
   const app = useApp(); const sel = app.profile.interests;
   const toggle = id => app.setProfile(p => ({ ...p, interests: p.interests.includes(id) ? p.interests.filter(x => x !== id) : [...p.interests, id] }));
   return html`<${Step} step="ob-interests" edit=${params.edit} title=${'What are you\nshopping for?'} canContinue=${sel.length > 0}>
-    <div class="stagger" style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>${CATEGORIES.map(c => {
+    <div class="stagger" style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', columnGap: 12, rowGap: 24 }}>${CATEGORIES.map(c => {
       const on = sel.includes(c.id);
       return html`<button key=${c.id} class="press" aria-pressed=${on} onClick=${() => toggle(c.id)} style=${{ display: 'grid', gap: 6, textAlign: 'left' }}>
-        <span class="glass" style=${{ aspectRatio: '1', borderRadius: 18, display: 'grid', placeItems: 'center', position: 'relative', outline: on ? '2px solid var(--ink)' : 'none', outlineOffset: -1 }}>
-          <img src=${asset(c.image)} alt="" style=${{ width: '70%', height: '70%', objectFit: 'contain' }} />
-          <span style=${{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, background: on ? 'var(--ink)' : '#fff', border: '1px solid #ddd', display: 'grid', placeItems: 'center', color: '#fff' }}>${on && html`<${Icon} name="check" size=${12} color="#fff" />`}</span></span>
+        <span style=${{ height: 110, borderRadius: 20, background: '#f0f0f0', display: 'grid', placeItems: 'center', position: 'relative' }}>
+          <img src=${asset(c.image)} alt="" style=${{ width: 70, height: 70, objectFit: 'contain' }} />
+          <span class="glass glass-sm" style=${{ position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, display: 'grid', placeItems: 'center' }}>${on && html`<${Icon} name="check" size=${16} />`}</span></span>
         <span style=${{ fontSize: 13 }}>${c.label}</span></button>`; })}</div>
   </${Step}>`;
 }
 
 export function Alerts({ params }) {
   const app = useApp(); const sel = app.profile.alerts;
-  const toggle = id => app.setProfile(p => ({ ...p, alerts: id === 'none' ? [] : p.alerts.includes(id) ? p.alerts.filter(x => x !== id) : [...p.alerts, id] }));
-  return html`<${Step} step="ob-alerts" edit=${params.edit} title=${'Anything\nto avoid?'} note="For severe allergies, always check the package.">
-    <div style=${{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>${[...ALERTS, { id: 'none', label: 'None' }].map(a => {
-      const on = a.id === 'none' ? sel.length === 0 : sel.includes(a.id);
-      return html`<button key=${a.id} class=${cx('pill glass glass-sm press', on && 'on')} aria-pressed=${on} onClick=${() => toggle(a.id)}>${a.label}</button>`; })}</div>
+  const answered = params.edit || app.profile.alertsSet || sel.length > 0;
+  const toggle = id => app.setProfile(p => ({ ...p, alertsSet: true, alerts: id === 'none' ? [] : p.alerts.includes(id) ? p.alerts.filter(x => x !== id) : [...p.alerts, id] }));
+  return html`<${Step} step="ob-alerts" edit=${params.edit} title=${'Anything\nto avoid?'} canContinue=${answered} note="For severe allergies, always check the package.">
+    <div style=${{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>${[...ALERTS, { id: 'none', label: 'None' }].map(a => {
+      const on = a.id === 'none' ? answered && sel.length === 0 : sel.includes(a.id);
+      return html`<button key=${a.id} class="btn glass press" aria-pressed=${on} onClick=${() => toggle(a.id)} style=${{ width: 'auto', height: 56, borderRadius: 28, padding: '0 20px', gap: 10, fontSize: 16 }}>${a.label}${on && html`<${Icon} name="check" size=${20} />`}</button>`; })}</div>
   </${Step}>`;
 }
 
 export function Priority({ params }) {
   const app = useApp(); const v = app.profile.priority;
-  return html`<${Step} step="ob-priority" edit=${params.edit} title=${'What matters\nthe most?'} finishLabel="Finish">
+  return html`<${Step} step="ob-priority" edit=${params.edit} title=${'What matters\nthe most?'} finishLabel="Finish" canContinue=${v !== undefined}>
     <div class="stack-v stagger">${[...PRIORITIES, { id: null, label: 'None' }].map(p => html`<${Option} key=${p.label} on=${v === p.id}
       onClick=${() => app.setProfile(x => ({ ...x, priority: p.id }))}>${p.label}</${Option}>`)}</div>
   </${Step}>`;
@@ -188,7 +189,7 @@ export function Ready() {
   const now = new Date();
   const date = `${String(now.getDate()).padStart(2, '0')} ${now.toLocaleString('en-US', { month: 'short' }).toUpperCase()} ${now.getFullYear()}  ${now.toTimeString().slice(0, 5)}`;
   const rows = [['Language', profile.language || 'Not set'], ['Shopping in', profile.city ? `${profile.city}${profile.dates ? ' · ' + tripLabel(profile.dates) : ''}` : 'Not set'],
-    ['Interests', label(profile.interests, CATEGORIES), true], ['Alerts', label(profile.alerts, ALERTS), true], ['Priority', PRIORITIES.find(p => p.id === profile.priority)?.label || 'None']];
+    ['Interests', label(profile.interests, CATEGORIES), true], ['Alerts', label(profile.alerts, ALERTS), true], ['Priority', PRIORITIES.find(p => p.id === profile.priority)?.label || (profile.priority === null ? 'None' : 'Not set')]];
   return html`<${Screen} label="You’re all set"><div ref=${root} style=${{ display: 'contents' }}>
     <div style=${{ height: 52, position: 'relative', flex: 'none', zIndex: 2 }}>
       <button data-k="back" class="press glass glass-sm" aria-label="Back" onClick=${() => app.pop()} style=${{ position: 'absolute', left: 24, top: 4, width: 44, height: 44, borderRadius: 22, display: 'grid', placeItems: 'center' }}><${Icon} name="chevL" size=${22} /></button>

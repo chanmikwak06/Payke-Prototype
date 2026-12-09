@@ -4,7 +4,7 @@
 // change them in Figma and re-export.
 import { html, useEffect, useRef, asset, reducedMotion } from '../lib.js';
 import { animate } from 'motion';
-import { useApp } from '../store.js';
+import { useApp, EMPTY_PROFILE } from '../store.js';
 import { Screen, Button } from '../components.js';
 
 /* ---------- Splash: the "Splash video · v4" fill, full bleed under the status bar ---------- */
@@ -127,7 +127,7 @@ export function Welcome({ params }) {
         </div>
       </div>
       <div style=${{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 24px calc(var(--safe-bottom) + 8px)' }}>
-        <div data-k="start"><${Button} onClick=${() => app.push('ob-language')}>Get started</${Button}></div>
+        <div data-k="start"><${Button} onClick=${() => { app.setProfile(EMPTY_PROFILE); app.push('ob-language'); }}>Get started</${Button}></div>
         <div data-k="scan"><${Button} onClick=${() => { app.setOnboarded(true); app.reset('scan'); }}>Scan a product</${Button}></div>
         <button data-k="link" class="link-btn" style=${{ font: '500 15px/20px var(--sans)', color: 'var(--graphite)' }}
           onClick=${() => { app.setOnboarded(true); app.reset('home'); app.say('Signed in (simulated)'); }}>I already have an account</button>

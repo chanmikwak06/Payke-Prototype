@@ -10,6 +10,8 @@ const DEFAULT_PROFILE = {
   alerts: ['fragrance', 'alcohol'],
   priority: 'value',
 };
+// Onboarding (Get started) begins from nothing chosen; priority undefined = not answered yet (null = “None”).
+export const EMPTY_PROFILE = { language: null, city: null, country: null, dates: null, interests: [], alerts: [], alertsSet: false, priority: undefined };
 // Sample content so Saved / Recent / History are populated on first open (matches the Figma screens).
 const now = Date.now(), h = 36e5;
 const SAMPLE = {

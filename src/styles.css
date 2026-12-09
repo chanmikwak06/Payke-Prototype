@@ -312,3 +312,6 @@ img { display: block; max-width: 100%; }
 .chip.dark { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: none; height: 30px; }
 .stock-pill { flex: none; height: 19px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--muted); display: inline-flex; align-items: center;
   font: 500 10px/13px var(--mono); letter-spacing: .02em; text-transform: uppercase; color: #6b6b6b; white-space: nowrap; }  /* P5 stock tag */
+
+/* O2a selected day (Figma "Selected" 44 ellipse): white glass, hairline, lifted */
+.day-on { background: rgba(255,255,255,.92); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.08), var(--glass-shadow); font-weight: 500; }

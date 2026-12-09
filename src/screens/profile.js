@@ -18,7 +18,7 @@ export function Profile() {
       <${ListRow} label="Shopping in" value=${p.city || 'Not set'} onClick=${() => app.push('ob-trip', { edit: true })} />
       <${ListRow} label="Dates" value=${p.dates ? tripLabel(p.dates).replace(' · ', ' · ') : 'Not set'} onClick=${() => app.push('ob-trip', { edit: true })} />
       <p class="sources" style=${{ margin: '20px 0 8px' }}>For you</p>
-      <${ListRow} label="Language" value=${p.language} onClick=${() => app.push('ob-language', { edit: true })} />
+      <${ListRow} label="Language" value=${p.language || 'Not set'} onClick=${() => app.push('ob-language', { edit: true })} />
       <${ListRow} label="Alerts" value=${alerts} onClick=${() => app.push('ob-alerts', { edit: true })} />
       <${ListRow} label="What matters most" value=${PRIORITIES.find(x => x.id === p.priority)?.label.replace('Best ', '').replace(/^./, c => c.toUpperCase()) || 'None'} onClick=${() => app.push('ob-priority', { edit: true })} />
       <${ListRow} label="Currency" value=${`¥ with US$ (¥${USD_RATE} = $1)`} onClick=${() => app.say('Currency is fixed to yen with US$ in this prototype')} />

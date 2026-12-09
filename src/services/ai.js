@@ -86,13 +86,13 @@ export function ask(question, profile) {
   const named = PRODUCTS.filter(p => w.some(t => t.length > 2 && (p.name.toLowerCase().includes(t) || p.nameJa.includes(t) || p.brand.toLowerCase().includes(t))));
   if (named.length) {
     const where = has(q, 'where', 'find', 'near', 'buy');
-    return results(named, where ? `${short(named[0])} is sold at drugstores and souvenir shops around ${profile.city}. Open it to see the nearest store with stock.` : `Here’s what Payke knows about ${named.map(short).join(' and ')}.`);
+    return results(named, where ? `${short(named[0])} is sold at drugstores and souvenir shops around ${profile.city || 'you'}. Open it to see the nearest store with stock.` : `Here’s what Payke knows about ${named.map(short).join(' and ')}.`);
   }
   // Category words
   const cat = CATEGORIES.find(c => q.includes(c.label.toLowerCase()) || q.includes(c.id));
   if (cat) {
     const ps = PRODUCTS.filter(p => p.category === cat.id);
-    if (ps.length) return results(ps, `${cat.label} travelers in ${profile.city} pick up most.`);
+    if (ps.length) return results(ps, `${cat.label} travelers${profile.city ? ' in ' + profile.city : ''} pick up most.`);
   }
   return { kind: 'unsure', question, summary: 'I don’t have a confident answer for that yet. Try naming the product, scanning its barcode, or taking a photo of the pack.' };
 }

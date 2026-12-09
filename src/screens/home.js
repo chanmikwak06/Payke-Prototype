@@ -57,7 +57,7 @@ export function Home() {
   };
 
   const markState = mode === 'thinking' ? 'thinking' : mode === 'typing' || (mode === 'listening' && voice?.text) ? 'column' : mode === 'listening' ? 'listening' : 'idle';
-  const langCaps = (profile.language === 'English' ? 'English' : profile.language).toUpperCase();
+  const langCaps = (profile.language || 'English').toUpperCase();
   // Smart Animate between H states (Figma connections): Cancel → H1 500 iOS, Try again → H3 400 breath, H6 Cancel → H1 400 breath, else 450 iOS.
   const [tr, setTr] = useState('450ms cubic-bezier(0.32,0.72,0,1)');
   const to = (m, t = '450ms cubic-bezier(0.32,0.72,0,1)') => { setTr(t); setMode(m); };

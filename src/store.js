@@ -39,11 +39,6 @@ function usePersisted(key, initial) {
   return [v, setV];
 }
 
-const routeFromHash = () => {
-  const m = location.hash.match(/^#\/([\w-]+)(?:\/([\w-]+))?/);
-  return m ? { name: m[1], params: m[2] ? { id: m[2] } : {} } : null;
-};
-
 export function AppProvider({ children }) {
   const [onboarded, setOnboarded] = usePersisted('onboarded', false);
   const [profile, setProfile] = usePersisted('profile', DEFAULT_PROFILE);
@@ -52,8 +47,8 @@ export function AppProvider({ children }) {
   const [history, setHistory] = usePersisted('history', SAMPLE.history);
   const [compare, setCompare] = usePersisted('compare', SAMPLE.compare);
 
-  const first = routeFromHash() || { name: onboarded ? 'home' : 'splash', params: {} };
-  const [stack, setStack] = useState(first.name === 'home' ? [first] : [{ name: 'home', params: {} }, first].filter((s, i, a) => i === 0 || s.name !== 'home'));
+  // Every launch (including a reload) opens on the splash; it then goes to onboarding or, once onboarded, Home.
+  const [stack, setStack] = useState([{ name: 'home', params: {} }, { name: 'splash', params: {} }]);
   const [motion, setMotion] = useState({ kind: 'none', trans: null, n: 0 });
   const [toast, setToast] = useState(null);
   const [online, setOnline] = useState(navigator.onLine);

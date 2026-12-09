@@ -29,7 +29,7 @@ export function Splash() {
         };
         raf = requestAnimationFrame(draw);
       }
-      t = setTimeout(() => app.replace('welcome', { opening: true }, 'none'), 2000);
+      t = setTimeout(() => (app.onboarded ? app.reset('home') : app.replace('welcome', { opening: true }, 'none')), 2000);
     });
     return () => { dead = true; cancelAnimationFrame(raf); clearTimeout(t); };
   }, []);

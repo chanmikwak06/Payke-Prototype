@@ -94,11 +94,13 @@ function DatesSheet({ onClose }) {
     <p class="t-small t-muted" style=${{ margin: '8px 0 12px', fontSize: 12 }}>${from && !to ? 'Now tap the day you leave.' : 'Tap the day you arrive.'}</p>
     <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><p class="t-body" style=${{ fontSize: 14 }}>${new Date(2026, month).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
       <span><button class="back" aria-label="Previous month" onClick=${() => setMonth(m => Math.max(0, m - 1))}><${Icon} name="chevL" size=${16} /></button><button class="back" aria-label="Next month" onClick=${() => setMonth(m => Math.min(11, m + 1))}><${Icon} name="chevR" size=${16} /></button></span></div>
-    <div class="no-drag" style=${{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 4, textAlign: 'center', font: '400 13px/1 var(--mono)' }}>
+    <div class="no-drag" style=${{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', columnGap: 0, rowGap: 4, textAlign: 'center', font: '400 13px/1 var(--mono)' }}>
       ${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => html`<span key=${'h' + i} class="t-muted" style=${{ padding: 6, fontSize: 10 }}>${d}</span>`)}
       ${Array.from({ length: first }, (_, i) => html`<span key=${'e' + i}></span>`)}
-      ${Array.from({ length: days }, (_, i) => { const v = iso(i + 1), on = v === from || v === to;
-        return html`<button key=${v} onClick=${() => tap(i + 1)} class=${on ? 'day-on' : ''} style=${{ height: 40, borderRadius: 20, background: on ? undefined : inRange(v) ? 'var(--paper)' : 'transparent', color: 'var(--ink)' }}>${i + 1}</button>`; })}</div>
+      ${Array.from({ length: days }, (_, i) => { const v = iso(i + 1), on = v === from || v === to, wd = (first + i) % 7;
+        // one gray band across the range; ends round at the trip ends and at week/month edges
+        const l = v === from || wd === 0 || i === 0 ? 20 : 0, r = v === to || wd === 6 || i === days - 1 ? 20 : 0;
+        return html`<span key=${v} style=${{ background: inRange(v) ? 'var(--paper)' : 'transparent', borderRadius: `${l}px ${r}px ${r}px ${l}px` }}><button onClick=${() => tap(i + 1)} class=${on ? 'day-on' : ''} style=${{ width: '100%', height: 40, borderRadius: 20, background: on ? undefined : 'transparent', color: 'var(--ink)' }}>${i + 1}</button></span>`; })}</div>
     <div class="stack-v" style=${{ marginTop: 16 }}>
       <${Button} disabled=${!(from && to)} onClick=${() => { app.setProfile(p => ({ ...p, dates: { from, to } })); onClose(); }}>Done</${Button}>
       <button class="link-btn" onClick=${() => { app.setProfile(p => ({ ...p, dates: null })); onClose(); }}>Clear dates</button></div>

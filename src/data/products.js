@@ -11,7 +11,7 @@ export const CATEGORIES = [
   { id: 'skincare', label: 'Skincare', image: 'interests/skincare.png' },
   { id: 'snacks', label: 'Snacks', image: 'interests/snacks.png' },
   { id: 'medicine', label: 'Medicine', image: 'interests/medicine.png' },
-  { id: 'cosmetics', label: 'Cosmetics', image: 'interests/cosmetics.jpg' },
+  { id: 'cosmetics', label: 'Cosmetics', image: 'interests/cosmetics.png' },
   { id: 'souvenirs', label: 'Souvenirs', image: 'products/tokyo-banana.png' },
   { id: 'drinks', label: 'Drinks', image: 'products/pocari-sweat.png' },
 ];
@@ -34,7 +34,7 @@ export const PRODUCTS = [
     id: 'senka-perfect-whip', jan: '4550516474568', janVerified: 'OBF',
     name: 'Senka Perfect Whip', nameJa: 'センカ パーフェクトホイップａ', brand: 'Senka (Fine Today)',
     category: 'skincare', type: 'Face wash', sub: 'Whipped-foam face wash', size: '120 g', grams: 120, price: 528,
-    image: 'products/senka-perfect-whip.jpg', looks: ['blue', 'tube', 'face wash', 'foam', 'white'],
+    image: 'products/senka-perfect-whip.png', looks: ['blue', 'tube', 'face wash', 'foam', 'white'],
     summary: 'A micro-foam face wash that cleans thoroughly and leaves skin smooth. Light white-floral scent.',
     glance: [['Type', 'Face wash'], ['Scent', 'White floral'], ['Size', '120 g'], ['Made in', 'Japan']], describe: 'a fine foam that cleans thoroughly',  // A1 copy (619:24142)
     tags: ['Face wash', 'White floral scent', '120 g'],
@@ -175,7 +175,7 @@ export const PRODUCTS = [
     id: 'skin-aqua-tone-up', jan: '4987241157754', janVerified: 'OBF',
     name: 'Skin Aqua Tone Up UV Essence', nameJa: 'スキンアクア トーンアップUVエッセンス', brand: 'Skin Aqua (Rohto)',
     category: 'skincare', type: 'Sunscreen', sub: 'SPF50+ PA++++ · lavender tone-up gel', size: '80 g', grams: 80, price: 585,
-    image: 'products/skin-aqua-tone-up.jpg', looks: ['purple', 'pink', 'lavender', 'tube', 'sunscreen'],
+    image: 'products/skin-aqua-tone-up.png', looks: ['purple', 'pink', 'lavender', 'tube', 'sunscreen'],
     summary: 'A lavender-tinted gel sunscreen that brightens skin tone. Works as a makeup base.',
     glance: [['Type', 'Sunscreen'], ['Protection', 'SPF50+ · PA++++'], ['Size', '80 g'], ['Made in', 'Japan']],
     tags: ['Sunscreen', 'Tone-up', '80 g'],
@@ -233,3 +233,17 @@ export const CITIES = [
 
 export const LANGUAGES = ['English', '한국어', '繁體中文', '简体中文', '日本語'];
 export const MORE_LANGUAGES = ['Español', 'Français', 'Deutsch', 'Italiano', 'Tiếng Việt', 'Bahasa Indonesia'];
+// P1 "More photos": the real packshot placed in an AI-made scene, then the product in use and on a model (AI, realistic amounts).
+// Each caption answers a shopper's question and only states facts already in the product data above.
+const s = (id, name, title, text) => ({ src: `products/shots/${id}-${name}.jpg`, kind: 'texture', title, text });
+const set = (id, ...c) => [s(id, 'product', ...c[0]), s(id, 'use', ...c[1]), s(id, 'model', ...c[2])];
+export const SHOTS = {
+  'senka-perfect-whip': set('senka-perfect-whip', ['The tube', '120 g, stands on its cap'], ['Lather', 'A 2 cm squeeze and a little water make about this much'], ['On skin', 'Massage the foam in gently, then rinse']),
+  'melano-cc': set('melano-cc', ['The box', 'Look for the slim yellow box'], ['How much', '2–3 drops on a fingertip'], ['On skin', 'Press onto spots, or spread over the whole face']),
+  'pocari-sweat': set('pocari-sweat', ['The bottle', '500 mL'], ['In the glass', 'Slightly cloudy and lightly sweet'], ['When to drink', 'After sweating, to replace water and salts']),
+  'tsujiri-matcha-milk': set('tsujiri-matcha-milk', ['The pouch', '200 g of powder'], ['Made hot', 'Stir into hot water for a matcha latte'], ['In the cup', 'Uji matcha, milk and sugar in one powder']),
+  'tokyo-banana': set('tokyo-banana', ['The box', '8 individually wrapped cakes'], ['Inside', 'Soft sponge filled with banana custard cream'], ['To share', 'A classic Tokyo gift since 1991']),
+  'biore-uv-aqua-rich': set('biore-uv-aqua-rich', ['The tube', '70 g'], ['Texture', 'Watery and light, spreads easily'], ['On skin', 'Dries without a white cast']),
+  'anessa-perfect-uv-milk': set('anessa-perfect-uv-milk', ['The bottle', '60 mL'], ['Texture', 'A fluid milk'], ['At the pool', 'Waterproof, and gets stronger with sweat and water']),
+  'skin-aqua-tone-up': set('skin-aqua-tone-up', ['The tube', '80 g'], ['Texture', 'A lavender-tinted gel that brightens tone'], ['As a base', 'Works under makeup']),
+};

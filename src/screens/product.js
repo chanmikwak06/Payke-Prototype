@@ -1,22 +1,26 @@
 // 04 · Product details (Figma 619:23164): P1 Overview, P1b Actions, P1c Saved, P2 Ingredients, P3 How to use,
 // P5/P5b Where to find, P6/P7 Ask staff, E6 Missing info.
-import { html, useState, useRef, asset, yen, cx } from '../lib.js';
+import { html, useState, useRef, asset, yen } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, TopBar, GlassIcon, Tabs, AlertBanner, AskBar, Menu, Icon, Button, Thumb, priceMeta, Label, ListRow } from '../components.js';
-import { byId, usd, ALERTS, STORES, STAFF_QUESTIONS } from '../data/products.js';
+import { byId, usd, ALERTS, STORES, STAFF_QUESTIONS, SHOTS } from '../data/products.js';
 
 // "Pairs with this" (P1). SIMULATED: a fixed rule per category, not purchase data.
 const SUNSCREENS = ['biore-uv-aqua-rich', 'anessa-perfect-uv-milk', 'skin-aqua-tone-up'];
-const PAIRS = { skincare: { ids: SUNSCREENS, line: 'Travelers who scan this often check a sunscreen next.' } };
+const TREATS = ['pocari-sweat', 'tsujiri-matcha-milk', 'tokyo-banana'];
+const PAIRS = { skincare: { ids: SUNSCREENS, line: 'Travelers who scan this often check a sunscreen next.' },
+  drinks: { ids: TREATS, line: 'Often picked up together at the same konbini.' }, souvenirs: { ids: TREATS, line: 'Often picked up together at the same konbini.' } };
 const plural = w => (/(s|sh|ch|x)$/.test(w) ? w + 'es' : w + 's');
 import { speakJa } from '../services/device.js';
 
 const alertLabel = id => ALERTS.find(a => a.id === id)?.label || id;
 export const hitAlerts = (p, profile) => (p.contains || []).filter(a => profile.alerts.includes(a));
 
+const shotsFor = p => (p.live ? [] : SHOTS[p.id] || []);
+
 export function Product({ params }) {
   const app = useApp(); const p = byId(params.id);
-  const [tab, setTab] = useState('overview'); const [menu, setMenu] = useState(false);
+  const [tab, setTab] = useState('overview'); const [menu, setMenu] = useState(false); const [more, setMore] = useState(false);
   const scroller = useRef(); const tabsRef = useRef();
   if (!p) return html`<${Screen}><${TopBar} /><div class="body"><p class="t-body">Product not found.</p></div></${Screen}>`;
   const hits = hitAlerts(p, app.profile);
@@ -33,11 +37,9 @@ export function Product({ params }) {
   return html`<${Screen} label=${p.name}>
     <${TopBar} fade />
     <div class="body" ref=${scroller}>
-      <div class="fade-up" style=${{ marginTop: 4, height: 300, borderRadius: 28, background: 'var(--paper)', display: 'flex', justifyContent: 'center', paddingTop: 25 }}>
-        ${p.image ? html`<img src=${asset(p.image)} alt=${p.name} style=${{ width: 250, height: 250, objectFit: 'contain', mixBlendMode: 'multiply' }} />`
-          : html`<p class="sources" style=${{ alignSelf: 'center', marginTop: -25 }}>No photo in the sources yet</p>`}</div>
+      <div class="fade-up shot hero">${p.image ? html`<img src=${asset(p.image)} alt=${p.name} style=${{ transform: 'scale(.88)' }} />` : html`<p class="sources">No photo in the sources yet</p>`}</div>
       <div style=${{ position: 'relative', marginTop: 20, paddingRight: 54 }}>
-        <h1 class="t-title">${p.name}</h1>
+        <h1 class="t-title" style=${{ fontSize: 28, lineHeight: '34px', letterSpacing: '-0.5px' }}>${p.name}</h1>
         <p lang="ja" style=${{ ...mono13, marginTop: 4, fontFamily: '"Noto Sans JP", var(--sans)' }}>${p.nameJa}</p>
         <p style=${{ margin: '12px 0 0', display: 'flex', alignItems: 'baseline', gap: 8 }}>${p.price
           ? html`<span style=${{ font: '500 22px/28px var(--sans)', letterSpacing: '-0.22px' }}>≈ ${yen(p.price)}</span><span style=${mono13}>${[usd(p.price), p.priceFor && `for ${p.priceFor}`, p.priceNote, p.size].filter(Boolean).join(' · ')}</span>`
@@ -47,18 +49,23 @@ export function Product({ params }) {
         : hits.length ? html`<div style=${{ marginTop: 18 }}><${AlertBanner}>Contains ${hits.map(alertLabel).join(' and ').toLowerCase()}, ${hits.length > 1 ? 'two' : 'one'} of your alerts</${AlertBanner}></div>` : null}
       <div ref=${tabsRef} style=${{ marginTop: 20 }}><${Tabs} value=${tab} onChange=${pickTab} items=${[{ id: 'overview', label: 'Overview' }, { id: 'ingredients', label: 'Ingredients' }, { id: 'how', label: 'How to use' }]} /></div>
       <div key=${tab} style=${{ paddingTop: 16, animation: `fade-in ${tab === 'how' ? 400 : 450}ms cubic-bezier(0.32,0.72,0,1) both` }}>
-        ${tab === 'overview' && html`<p style=${{ margin: 0, font: '400 15px/22px var(--sans)', color: 'var(--graphite)' }}>${p.summary.split(/(?<=\.)\s/)[0]}</p>
+        ${tab === 'overview' && html`<p class="lead">${p.summary.split(/(?<=\.)\s/)[0]}</p>
           <div class="facts">${p.glance.map(([k, v]) => html`<div key=${k}><span>${k}</span><b style=${v === 'Not listed' ? { color: '#6b6b6b', fontWeight: 400 } : null}>${v}</b></div>`)}</div>
-          ${p.live && html`<p class="sources" style=${{ marginTop: 12 }}>From ${p.sources.map(s => s.name).join(' · ')} · not checked by Payke</p>`}`}
-        ${tab === 'ingredients' && (p.ingredients ? html`<p class="sources" style=${{ marginBottom: 8 }}>Checked against your alerts</p>
-          ${p.ingredients.map(i => { const mine = i.alert && app.profile.alerts.includes(i.alert);
-            return html`<div key=${i.name} class="kv tall"><span class="name">${i.name}</span>${(mine || i.role) && html`<span class=${cx('chip', mine && 'dark')}>${mine ? 'Your alert' : i.role}</span>`}</div>`; })}
-          <p class="sources" style=${{ marginTop: 12 }}>${p.ingredientsSource}</p>`
+          ${shotsFor(p).length > 0 && html`<${Button} className="more-photos" onClick=${() => setMore(m => !m)}>${more ? 'Hide photos' : 'More photos'}<span style=${{ display: 'inline-flex', transform: `rotate(${more ? -90 : 90}deg)`, transition: 'transform .3s' }}><${Icon} name="chevR" size=${20} /></span></${Button}>`}
+          ${more && html`<div class="editorial">${shotsFor(p).map(sh => html`<figure key=${sh.src}>
+            <div class=${`shot ${sh.kind}${sh.edge ? ' edge' : ''}`}><img src=${asset(sh.src)} alt=${`${sh.title}: ${sh.text}`} loading="lazy" style=${{ filter: sh.tone, objectPosition: sh.pos }} /></div>
+            <figcaption><b>${sh.title}</b>${sh.text}</figcaption></figure>`)}
+            <p class="note" style=${{ marginTop: 0 }}>First photo: the real product placed in an AI-made scene · others made with AI</p></div>`}
+          ${p.live && html`<p class="note">From ${p.sources.map(s => s.name).join(' · ')} · not checked by Payke</p>`}`}
+        ${tab === 'ingredients' && (p.ingredients ? html`<p class="lead">${p.ingredients.length} key ingredients, checked against your alerts</p>
+          <div style=${{ marginTop: 8 }}>${p.ingredients.map(i => { const mine = i.alert && app.profile.alerts.includes(i.alert);
+            return html`<div key=${i.name} class="ing"><span><b>${i.name}</b>${i.role && html`<small>${i.role}</small>`}</span>${mine && html`<em>Your alert</em>`}</div>`; })}</div>
+          <p class="note">${p.ingredientsSource}</p>`
           : html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed. Payke never fills gaps with guesses; ask staff or check the box.</p>`)}
         ${tab === 'how' && !p.howTo.length && html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed in the sources. Check the package, or ask staff.</p>`}
-        ${tab === 'how' && p.howTo.length > 0 && html`<p class="sources" style=${{ marginBottom: 8 }}>Directions · from the package</p>
-          ${p.howTo.map((s, i) => html`<div key=${s} class="kv tall" style=${{ justifyContent: 'flex-start', gap: 0 }}><span style=${{ width: 40, flex: 'none', font: '500 12px/16px var(--mono)', letterSpacing: '.02em', color: '#6b6b6b' }}>0${i + 1}</span><span class="name">${s}</span></div>`)}
-          <p class="sources" style=${{ marginTop: 12 }}>${p.howToSource}</p>`}
+        ${tab === 'how' && p.howTo.length > 0 && html`<p class="lead">${p.howTo.length} steps, from the package directions</p>
+          <ol class="steps">${p.howTo.map((s, i) => html`<li key=${s}><span>${i + 1}</span>${s}</li>`)}</ol>
+          <p class="note">${p.howToSource}</p>`}
       </div>
       ${hits.length > 0 && html`<p class="sources" style=${{ marginTop: 36 }}>For you</p>
         <button class="btn glass press" style=${{ marginTop: 8, justifyContent: 'flex-start', gap: 10, padding: '0 16px 0 14px' }} onClick=${() => app.push('results', { q: `${alertLabel(hits[0])}-free ${p.type.toLowerCase()}` })}>

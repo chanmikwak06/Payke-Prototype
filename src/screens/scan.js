@@ -119,7 +119,7 @@ export function Scan({ params }) {
     <div style=${{ padding: '16px 24px calc(var(--safe-bottom) + 38px)', flex: 'none' }}>
       <div class="glass" role="tablist" style=${{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, borderRadius: 28, padding: 4, height: 56 }}>
         ${['barcode', 'photo'].map(m => html`<button key=${m} role="tab" aria-selected=${mode === m} onClick=${() => setMode(m)} class="press"
-          style=${{ borderRadius: 24, font: '500 16px/22px var(--sans)', color: mode === m ? 'var(--ink)' : 'var(--graphite)', background: mode === m ? '#fff' : 'transparent', transition: 'background .3s' }}>${m === 'barcode' ? 'Barcode' : 'Photo'}</button>`)}</div>
+          style=${{ borderRadius: 24, textAlign: 'center', font: '500 16px/22px var(--sans)', color: mode === m ? 'var(--ink)' : 'var(--graphite)', background: mode === m ? '#fff' : 'transparent', boxShadow: mode === m ? '0 2px 8px rgba(0,0,0,.08)' : 'none', transition: 'background .3s, box-shadow .3s' }}>${m === 'barcode' ? 'Barcode' : 'Photo'}</button>`)}</div>
       <div style=${{ height: 50, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         ${mode === 'barcode' ? html`<button class="press" style=${{ font: '500 16px/22px var(--sans)', color: 'var(--ink)' }} onClick=${() => app.push('scan-type')}>Type the barcode number</button>`
           : html`<div style=${{ width: '100%', alignSelf: 'flex-start', marginTop: 16 }}><${Button} onClick=${takePhoto}>Take photo</${Button}></div>`}</div>

@@ -142,14 +142,17 @@ export function Priority({ params }) {
 // receipt in. Start exploring → O6a (SA 700 expo: barcode drops to centre, chevrons in) → 0.1 s → O6b (SA 600 expo:
 // chevrons close in) → 0.25 s → H1 (SA 700 expo). Layer positions are from O6/O6a/O6b, relative to the nav (y 62) and the 402 frame's centre line (x 201).
 const CODE_BARS = [[12.5, 7.5], [26.25, 2.5], [35, 10], [51.25, 2.5], [60, 5], [71.25, 12.5], [90, 2.5], [98.75, 7.5], [112.5, 2.5], [121.25, 10], [137.5, 2.5], [146.25, 5], [157.5, 2.5], [166.25, 7.5], [180, 5]];
-const CODE_TEXT = [['EN', 28.75], ['—', 67.5], ['0', 102.5], ['0', 136.25], ['0', 171.25]];
+const CODE_X = [28.75, 67.5, 102.5, 136.25, 171.25];
+const LANG_CODE = { English: 'EN', '한국어': 'KO', '繁體中文': 'ZH', '简体中文': 'ZH', '日本語': 'JA' };
+// The receipt's code line reads back the answers: language · city · interests · alerts · priority.
+const codeText = p => [LANG_CODE[p.language] || (p.language ? p.language.slice(0, 2).toUpperCase() : '—'), p.city ? p.city.slice(0, 3).toUpperCase() : '—', String(p.interests?.length || 0), String(p.alerts?.length || 0), p.priority ? '1' : '0'];
 const mono = (size, lh, track, weight = 400) => ({ font: `${weight} ${size}px/${lh}px "Geist Mono", var(--mono)`, letterSpacing: track });
 const EXPO_E = [0.16, 1, 0.3, 1];
 
-const ReadyCode = () => html`<div data-k="code" aria-label="Barcode · ready" role="img" style=${{ position: 'absolute', left: 'calc(50% - 99.75px)', top: 6, width: 197.5, height: 55 }}>
+const ReadyCode = ({ profile }) => html`<div data-k="code" aria-label="Barcode · ready" role="img" style=${{ position: 'absolute', left: 'calc(50% - 99.75px)', top: 6, width: 197.5, height: 55 }}>
   ${CODE_BARS.map(([x, w], i) => html`<i key=${i} style=${{ position: 'absolute', left: x, top: 0, width: w, height: 40, background: 'var(--ink)' }}></i>`)}
   <div data-k="guards">${[0, 5, 190, 195].map(x => html`<i key=${x} style=${{ position: 'absolute', left: x, top: 0, width: 2.5, height: 55, background: 'var(--ink)' }}></i>`)}
-  ${CODE_TEXT.map(([t, x], i) => html`<span key=${i} style=${{ position: 'absolute', left: x, top: 42, transform: 'translateX(-50%)', ...mono(11, 14, '0.2px'), color: 'var(--ink)' }}>${t}</span>`)}</div>
+  ${codeText(profile).map((t, i) => html`<span key=${i} style=${{ position: 'absolute', left: CODE_X[i], top: 42, transform: 'translateX(-50%)', ...mono(11, 14, '0.2px'), color: 'var(--ink)' }}>${t}</span>`)}</div>
 </div>`;
 
 const Chevron = ({ side, k, left, top }) => html`<img data-k=${k} src=${asset(`opening/glyph-${side}.svg`)} alt="" style=${{ position: 'absolute', left, top, width: 59.1, height: 89.6, opacity: 0, pointerEvents: 'none' }} />`;
@@ -194,7 +197,7 @@ export function Ready() {
     <div style=${{ height: 52, position: 'relative', flex: 'none', zIndex: 2 }}>
       <button data-k="back" class="press glass glass-sm" aria-label="Back" onClick=${() => app.pop()} style=${{ position: 'absolute', left: 24, top: 4, width: 44, height: 44, borderRadius: 22, display: 'grid', placeItems: 'center' }}><${Icon} name="chevL" size=${22} /></button>
       <span data-k="ghost-skip" aria-hidden="true" class="btn sm glass glass-sm" style=${{ position: 'absolute', right: 24, top: 4, height: 44, padding: '0 16px', fontSize: 16, opacity: 0, pointerEvents: 'none' }}>Skip</span>
-      <${ReadyCode} />
+      <${ReadyCode} profile=${profile} />
       <${Chevron} side="left" k="chev-l" left="calc(50% - 192px)" top=${305.7} />
       <${Chevron} side="right" k="chev-r" left="calc(50% + 130.1px)" top=${285} />
       <div data-k="ghost-content" aria-hidden="true" inert="" style=${{ position: 'absolute', top: 52, left: 0, right: 0, height: 248, overflow: 'hidden', padding: '32px 24px 0', opacity: 0, pointerEvents: 'none' }}>

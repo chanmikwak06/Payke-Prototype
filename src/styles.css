@@ -156,16 +156,17 @@ img { display: block; max-width: 100%; }
 :is(.topbar, .topbar-wrap) + .body .tabs { top: calc(52px + var(--safe-top)); }
 .status-bar { z-index: 6; }
 .topbar::after { content: ''; position: absolute; left: 0; right: 0; top: -120px; bottom: 36px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .2s;
-  background: var(--glass-fill-off); -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);  /* subtle: ends just under the status bar */
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+  background: linear-gradient(var(--white) calc(100% - 28px), rgba(255,255,255,0));  /* solid behind the status bar, so nothing peeks at the screen's top edge */
+  -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .topbar.glassy::after { opacity: 1; }
-/* Home's header holds a title, so content goes under the header itself and the same subtle glass fades out below it. */
-.glass-head { z-index: 5; background: var(--white); }
+/* Home's header holds the title: solid behind it, then the same glass fades out just below. Reaches above the header so no sliver of content shows over it. */
+.glass-head { z-index: 5; }
 .glass-head + .body { margin-top: -62px; padding-top: 62px; }  /* the Home header's height */
-.glass-head::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; opacity: 0; transition: opacity .2s;
-  background: var(--glass-fill-off); -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);
-  -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
-.glass-head.glassy::after { opacity: 1; }
+.glass-head::before { content: ''; position: absolute; left: 0; right: 0; top: -120px; bottom: -24px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--white) calc(100% - 24px), rgba(255,255,255,0));
+  -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .topbar.fade.glassy::before { opacity: 0; }
 .body.no-pad-b { padding-bottom: 24px; }
 .footer { flex: none; padding: 12px var(--gutter) calc(var(--safe-bottom) + 8px); display: grid; gap: 12px; background: linear-gradient(to top, #fff 70%, rgba(255,255,255,0)); position: relative; z-index: 4; }

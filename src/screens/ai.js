@@ -47,7 +47,7 @@ export function Ask({ params }) {
     : ['Written by Payke AI', ...(a.sources.length ? [`from ${a.sources.join(' · ')}`] : [])];
   const fade = (dy, extra) => ({ opacity: on ? 1 : 0, transform: on ? 'none' : `translateY(${dy}px)`, transition: `opacity ${SA}, transform ${SA}`, pointerEvents: on ? null : 'none', ...extra });
   return html`<${Screen} label=${on ? 'Payke AI answer' : 'Payke is thinking'}>
-    <div style=${{ position: 'relative' }}><${TopBar} center=${html`<${Chip} p=${p} />`} />
+    <div class="topbar-wrap" style=${{ position: 'relative' }}><${TopBar} center=${html`<${Chip} p=${p} />`} />
       <div style=${{ position: 'absolute', left: 20, top: 0, width: 44, height: 52, background: '#fff', opacity: on ? 0 : 1, transition: `opacity ${SA}`, pointerEvents: on ? 'none' : null, zIndex: 6 }}></div></div>
     <div class="body" style=${{ position: 'relative', overflowY: on ? 'auto' : 'hidden' }}>
       <div style=${{ position: 'absolute', left: 111, top: 204, width: 180, height: 180, transformOrigin: '0 0', transform: on ? 'translate(-94px, -150px) scale(.2222)' : 'none', transition: `transform ${SA}` }}>

@@ -197,7 +197,7 @@ export function Home() {
   const level4 = [0.55, 1, 0.8, 0.65].map((k, i) => 6 + Math.round(10 * Math.min(1, level * k * (0.7 + ((i * 37) % 10) / 20))));
 
   return html`<${Screen} label="Home">
-    <div style=${{ position: 'relative', display: 'flex', justifyContent: 'space-between', padding: '4px 20px 0 24px', minHeight: 56 }}>
+    <div class="glass-head" style=${{ position: 'relative', display: 'flex', justifyContent: 'space-between', padding: '4px 20px 0 24px', minHeight: 56 }}>
       <div style=${{ paddingTop: 9, ...move(mode === 'typing', -24) }} inert=${mode === 'typing' ? '' : undefined}><h1 class="t-title">Shopping in ${profile.city || 'Japan'}</h1>
         <p class="t-mono" style=${{ marginTop: 5 }}>${tripLabel(profile.dates)}</p></div>
       <div style=${{ display: 'flex', gap: 4, ...move(mode === 'typing', -24) }} inert=${mode === 'typing' ? '' : undefined}><${GlassIcon} icon="bookmark" label="Saved" onClick=${() => app.push('saved')} /><${GlassIcon} icon="user" label="Profile" onClick=${() => app.push('profile')} /></div>

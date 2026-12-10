@@ -11,7 +11,8 @@ import { frames } from './transitions.js';
 document.addEventListener('scroll', e => {
   const b = e.target; if (!b.classList?.contains('body')) return;
   const on = b.scrollTop > 0; b.classList.toggle('scrolled', on);
-  const bar = b.previousElementSibling; if (bar?.classList.contains('topbar')) bar.classList.toggle('glassy', on);  // glass top bar (styles.css)
+  const head = b.previousElementSibling, bar = head?.matches('.topbar, .glass-head') ? head : head?.querySelector(':scope > .topbar');
+  bar?.classList.toggle('glassy', on);  // glass header (styles.css)
 }, true);
 
 const keyOf = (e, i) => `${i}:${e.name}`;

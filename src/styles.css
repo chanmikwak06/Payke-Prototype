@@ -150,15 +150,22 @@ img { display: block; max-width: 100%; }
 /* ---------- body scroll area ---------- */
 .body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 var(--gutter) 120px; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior: contain; }
 .body::-webkit-scrollbar { display: none; }
-.body.scrolled:not(.topbar + .body) { -webkit-mask-image: linear-gradient(transparent, #000 20px); mask-image: linear-gradient(transparent, #000 20px); }  /* pages without a top bar: edge fade once scrolled (main.js) */
+.body.scrolled:not(.topbar + .body, .topbar-wrap + .body, .glass-head + .body) { -webkit-mask-image: linear-gradient(transparent, #000 20px); mask-image: linear-gradient(transparent, #000 20px); }  /* pages without a top bar: edge fade once scrolled (main.js) */
 /* Pages with a top bar: content scrolls under it, and once scrolled the bar turns to liquid glass (the .glass fill and blur) that fades out at its lower edge. */
-.topbar + .body { margin-top: calc(-52px - var(--safe-top)); padding-top: calc(52px + var(--safe-top)); }  /* scrolls up to the screen top, so no cut edge shows */
-.topbar + .body .tabs { top: calc(52px + var(--safe-top)); }
+:is(.topbar, .topbar-wrap) + .body { margin-top: calc(-52px - var(--safe-top)); padding-top: calc(52px + var(--safe-top)); }  /* scrolls up to the screen top, so no cut edge shows */
+:is(.topbar, .topbar-wrap) + .body .tabs { top: calc(52px + var(--safe-top)); }
 .status-bar { z-index: 6; }
 .topbar::after { content: ''; position: absolute; left: 0; right: 0; top: -120px; bottom: 36px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .2s;
   background: var(--glass-fill-off); -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);  /* subtle: ends just under the status bar */
   -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .topbar.glassy::after { opacity: 1; }
+/* Home's header holds a title, so content goes under the header itself and the same subtle glass fades out below it. */
+.glass-head { z-index: 5; background: var(--white); }
+.glass-head + .body { margin-top: -62px; padding-top: 62px; }  /* the Home header's height */
+.glass-head::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: var(--glass-fill-off); -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);
+  -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+.glass-head.glassy::after { opacity: 1; }
 .topbar.fade.glassy::before { opacity: 0; }
 .body.no-pad-b { padding-bottom: 24px; }
 .footer { flex: none; padding: 12px var(--gutter) calc(var(--safe-bottom) + 8px); display: grid; gap: 12px; background: linear-gradient(to top, #fff 70%, rgba(255,255,255,0)); position: relative; z-index: 4; }

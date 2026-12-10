@@ -16,7 +16,9 @@
   --glass-fill: rgba(242, 242, 242, 0.5);   /* pk/glass fill 50% */
   --glass-fill-off: rgba(242, 242, 242, 0.3);
   --stock-in: #2f8f46; --stock-low: #e0831d; --stock-out: #cd2038;
-  --yellow: #F2CE47; --red: #CD2038; --blue: #0C71B7; --green: #297B3D;  /* feature colors (light bars) */
+  --yellow: #F2CE47; --red: #CD2038; --blue: #0C71B7; --green: #297B3D;  /* brand colors */
+  /* Each color is one thing Payke AI does for you (the four ribbons of the mark): */
+  --scan: var(--blue); --saved: var(--red); --compare: var(--green); --understand: var(--yellow);
 
   /* type — Figma styles: Neue Haas/* use Inter in this file; iOS/Footnote Mono = Geist Mono */
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -101,6 +103,7 @@ img { display: block; max-width: 100%; }
 @keyframes pop-out { from { transform: translateX(var(--drag-x, 0px)); } to { transform: translateX(100%); } }
 @keyframes pop-under { from { transform: translateX(-28%); } }
 @keyframes fade-in { from { opacity: 0; } }
+@keyframes line-out { from { width: 0; } }  /* store map: the line grows straight out from you */
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes sheet-out { to { transform: translateY(100%); } }
 .screen.dragging { transition: none; }
@@ -147,6 +150,16 @@ img { display: block; max-width: 100%; }
 /* ---------- body scroll area ---------- */
 .body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 var(--gutter) 120px; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior: contain; }
 .body::-webkit-scrollbar { display: none; }
+.body.scrolled:not(.topbar + .body) { -webkit-mask-image: linear-gradient(transparent, #000 20px); mask-image: linear-gradient(transparent, #000 20px); }  /* pages without a top bar: edge fade once scrolled (main.js) */
+/* Pages with a top bar: content scrolls under it, and once scrolled the bar turns to liquid glass (the .glass fill and blur) that fades out at its lower edge. */
+.topbar + .body { margin-top: calc(-52px - var(--safe-top)); padding-top: calc(52px + var(--safe-top)); }  /* scrolls up to the screen top, so no cut edge shows */
+.topbar + .body .tabs { top: calc(52px + var(--safe-top)); }
+.status-bar { z-index: 6; }
+.topbar::after { content: ''; position: absolute; left: 0; right: 0; top: -120px; bottom: 36px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: var(--glass-fill-off); -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);  /* subtle: ends just under the status bar */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+.topbar.glassy::after { opacity: 1; }
+.topbar.fade.glassy::before { opacity: 0; }
 .body.no-pad-b { padding-bottom: 24px; }
 .footer { flex: none; padding: 12px var(--gutter) calc(var(--safe-bottom) + 8px); display: grid; gap: 12px; background: linear-gradient(to top, #fff 70%, rgba(255,255,255,0)); position: relative; z-index: 4; }
 
@@ -167,51 +180,19 @@ img { display: block; max-width: 100%; }
 .askbar .stop i { width: 14px; height: 14px; border-radius: 3px; background: var(--ink); }
 @keyframes blink { 50% { opacity: .2; } }
 .placeholder-rot { animation: ph-fade .3s ease both; }
+/* Marquee (components.js): long one-line text slides to its end and back */
+.marquee { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.marquee.running { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.marquee .run { display: inline-block; animation: marquee var(--t) ease-in-out 1s infinite alternate both; }
+.marquee .run.once { animation: marquee-once 3.4s ease-in-out .3s both; }
+@keyframes marquee { 0%, 15% { transform: none; } 85%, 100% { transform: translateX(var(--dx)); } }
+@keyframes marquee-once { 0%, 20% { transform: none; } 80%, 100% { transform: translateX(var(--dx)); } }
 @keyframes ph-fade { from { opacity: 0; transform: translateY(4px); } }
 
-/* ---------- Payke AI mark (glass) ---------- */
-.mark { position: relative; width: 180px; height: 180px; --part: 0px; }
-.mark .layer { position: absolute; left: 31.5px; top: 31.5px; width: 117px; height: 117px; }
-.mark .layer svg { width: 100%; height: 100%; overflow: visible; display: block; }
-.mark .glass-top { left: calc(31.5px - 1.54% * 1.17); top: calc(31.5px - 3.98% * 1.17); width: calc(117px * 1.075); height: calc(117px * 1.096); }
-.mark [id="Ink L"], .mark [id="Ink R"], .mark [id="Glass L"], .mark [id="Glass R"] { transition: transform .45s cubic-bezier(.32,.72,0,1); transform-box: view-box; }
-.mark .ink [id="Ink L"], .mark .glass-top [id="Glass L"] { transform: translateX(calc(var(--part) * -1)); }
-.mark .ink [id="Ink R"], .mark .glass-top [id="Glass R"] { transform: translateX(var(--part)); }
-.mark .glass-bottom [id="Glass L"] { transform: translateX(calc(var(--part) * -0.2735)); }  /* that layer's viewBox is 32, not 117 */
-.mark .glass-bottom [id="Glass R"] { transform: translateX(calc(var(--part) * 0.2735)); }
-.mark.is-listening { --part: 25px; }  /* H3: halves 147→122 / 196→221 */
-.mark.is-listening [id="Ink L"], .mark.is-listening [id="Ink R"], .mark.is-listening [id="Glass L"], .mark.is-listening [id="Glass R"] { transition-duration: .4s; transition-timing-function: var(--breath); transition-delay: .3s; }
-.mark.is-column { --part: 123px; }  /* H2/H4: halves to x 24 / 319 */
-.mark.is-column [id="Ink L"], .mark.is-column [id="Ink R"], .mark.is-column [id="Glass L"], .mark.is-column [id="Glass R"] { transition: transform .45s cubic-bezier(.32,.72,0,1); }
-/* idle · light sweep: highlight travels top → bottom across the glass, 1.6 s breath + 0.3 s hold */
-.mark .sweep { position: absolute; left: 31.5px; top: 31.5px; width: 117px; height: 117px; pointer-events: none; overflow: hidden;
-  -webkit-mask: var(--glass-mask) center / 100% 100% no-repeat; mask: var(--glass-mask) center / 100% 100% no-repeat; }
-.mark .sweep::before { content: ''; position: absolute; left: -10%; right: -10%; height: 45%; top: 0;
-  background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,.85) 50%, rgba(255,255,255,0));
-  transform: translateY(-120%); }
-.mark.is-idle .sweep::before { animation: sweep 1.9s var(--breath) infinite; }
-@keyframes sweep { 0% { transform: translateY(-120%); } 84%, 100% { transform: translateY(240%); } }
-/* thinking · glass rotation: only the glass turns; the Ink logo stays still */
-.mark .glass-layer { position: absolute; inset: 0; transform-origin: 90px 90px; }
-.mark.is-thinking .glass-layer { animation: glass-turn 2.2s infinite; }
-@keyframes glass-turn {
-  0% { transform: rotate(0); animation-timing-function: var(--overshoot); }
-  36%, 50% { transform: rotate(-90deg); animation-timing-function: var(--overshoot); }
-  86%, 100% { transform: rotate(-180deg); }
-}
-.mark.is-resolve .glass-layer { transition: transform .6s var(--resolve); transform: rotate(0); }
-/* listening · four light bars between the parted strokes */
-.mark .bars { position: absolute; left: 50%; top: 50%; display: flex; gap: 8px; align-items: center; transform: translate(-50%, -50%); height: 40px; }
-.mark .bars i { width: 5px; border-radius: 3px; height: 6px; transform: scaleY(0); transition: height .24s var(--breath), transform .4s var(--breath) .3s; }
-.mark.is-listening .bars i { transform: scaleY(1); }
-.mark .bars i:nth-child(1) { background: var(--yellow); } .mark .bars i:nth-child(2) { background: var(--red); }
-.mark .bars i:nth-child(3) { background: var(--blue); } .mark .bars i:nth-child(4) { background: var(--green); }
-@media (prefers-reduced-motion: reduce) {
-  .mark.is-idle .sweep::before { animation: none; }
-  .mark.is-thinking .glass-layer { animation: tone 1.2s ease-in-out infinite alternate; }
-  @keyframes tone { to { opacity: .35; } }
-  .mark .bars i { transition: opacity .24s; }
-}
+/* ---------- Payke AI mark: canvas drawn by src/mark.js ---------- */
+.mark { position: relative; width: 180px; height: 180px; }
+/* Understand (yellow): a dot marks Payke AI's own words. Yellow text would be unreadable on white, so it is a dot, never text. */
+.ai-dot::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: var(--understand); margin-right: 6px; vertical-align: 1px; }
 
 /* ---------- lists, rows ---------- */
 .prow { display: flex; gap: 16px; align-items: center; width: 100%; padding: 12px 0 11px; border-bottom: 1px solid #f0f0f0; text-align: left; }  /* Figma Row: py12 gap16, tile 72 */
@@ -268,6 +249,7 @@ img { display: block; max-width: 100%; }
 .stack-v { display: grid; gap: 12px; }
 .center-col { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .sources { margin: 0; font: 500 12px/16px var(--mono); letter-spacing: .02em; text-transform: uppercase; color: #6b6b6b; }
+.sources.byline { font-size: 10px; line-height: 14px; color: #767676; }  /* who wrote the answer; #767676 is the lightest gray that keeps AA contrast */
 .fade-up { animation: fade-up .6s var(--resolve) both; }
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } }
 .stagger > * { animation: fade-up .6s var(--resolve) both; }
@@ -284,7 +266,7 @@ img { display: block; max-width: 100%; }
 @keyframes corner-tr { from { transform: translate(-130px, 170px) scale(.5); } }
 @keyframes corner-bl { from { transform: translate(130px, -170px) scale(.5); } }
 .home-field::placeholder { color: var(--muted); opacity: 1; }  /* H2 placeholder #8c8c8c */
-.topbar.fade::before { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 118px; z-index: -1; pointer-events: none;
+.topbar.fade::before { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 118px; z-index: -1; pointer-events: none; transition: opacity .2s;
   background: linear-gradient(#fff 0 62%, rgba(255,255,255,0)); }  /* Figma "Top edge fade" 0–118 */
 .bottom-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 138px; z-index: 4; pointer-events: none;
   background: linear-gradient(rgba(255,255,255,0), #fff 45%); }  /* Figma "Scroll edge fade" 736–874 */
@@ -301,6 +283,12 @@ img { display: block; max-width: 100%; }
 .cam-corner.tr { right: 16px; top: 16px; transform-origin: top right; animation: corner-tr .5s var(--resolve) backwards; }
 .cam-corner.bl { left: 16px; bottom: 16px; transform-origin: bottom left; animation: corner-bl .5s var(--resolve) backwards; }
 .cam-corner.found { transform: scale(.714); }  /* 56 → 40 */
+/* Scan (blue): the corners turn blue the moment a barcode is read */
+.cam-corner::before { content: ''; position: absolute; left: -6px; top: -5px; width: 68px; height: 68px; background: var(--scan); opacity: 0; transition: opacity .3s; z-index: 1;
+  -webkit-mask: var(--corner) center / 100% 100% no-repeat; mask: var(--corner) center / 100% 100% no-repeat; }
+.cam-corner.tr { --corner: url('../assets/scan/corner-tr.svg'); } .cam-corner.bl { --corner: url('../assets/scan/corner-bl.svg'); }
+.cam-corner img { transition: opacity .3s; }
+.cam-corner.found::before { opacity: 1; } .cam-corner.found img { opacity: 0; }
 .cam-corner.tr.found { right: 46px; top: calc(50% - 93px); }
 .cam-corner.bl.found { left: 46px; bottom: calc(50% - 93px); }
 .sheet.float { left: 8px; right: 8px; bottom: 8px; border-radius: 40px; padding: 8px 24px 24px; box-shadow: 0 -2px 24px rgba(0,0,0,.12); }

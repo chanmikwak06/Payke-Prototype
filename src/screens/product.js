@@ -3,9 +3,9 @@
 import { html, useState, useRef, asset, yen } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, TopBar, GlassIcon, Tabs, AlertBanner, AskBar, Menu, Icon, Button, Thumb, priceMeta, Label, ListRow } from '../components.js';
-import { byId, usd, ALERTS, STORES, STAFF_QUESTIONS, SHOTS } from '../data/products.js';
+import { byId, usd, ALERTS, STORES, STAFF_QUESTIONS, SHOTS, SHOT_NOTES, PRODUCTS } from '../data/products.js';
 
-// "Pairs with this" (P1). SIMULATED: a fixed rule per category, not purchase data.
+// "More for you" (P1, was "Pairs with this"). SIMULATED: a fixed rule per category, then the same category, then your interests; not purchase data.
 const SUNSCREENS = ['biore-uv-aqua-rich', 'anessa-perfect-uv-milk', 'skin-aqua-tone-up'];
 const TREATS = ['pocari-sweat', 'tsujiri-matcha-milk', 'tokyo-banana'];
 const PAIRS = { skincare: { ids: SUNSCREENS, line: 'Travelers who scan this often check a sunscreen next.' },
@@ -33,7 +33,9 @@ export function Product({ params }) {
 
   // P1 (619:23165): gallery 354 × 300 r28 · name block · alert · tabs 40 · tab body · recommendations.
   const mono13 = { font: '400 13px/18px var(--mono)', color: '#6b6b6b', margin: 0 };
-  const pair = PAIRS[p.category]; const pairs = pair ? pair.ids.filter(id => id !== p.id).map(byId).filter(Boolean).slice(0, 3) : [];
+  const ids = [...(PAIRS[p.category]?.ids || []), ...PRODUCTS.filter(q => q.category === p.category).map(q => q.id),
+    ...PRODUCTS.filter(q => app.profile.interests.includes(q.category)).map(q => q.id), ...PRODUCTS.map(q => q.id)];
+  const pairs = [...new Set(ids)].filter(id => id !== p.id).map(byId).filter(Boolean).slice(0, 3);
   return html`<${Screen} label=${p.name}>
     <${TopBar} fade />
     <div class="body" ref=${scroller}>
@@ -43,11 +45,11 @@ export function Product({ params }) {
         <p lang="ja" style=${{ ...mono13, marginTop: 4, fontFamily: '"Noto Sans JP", var(--sans)' }}>${p.nameJa}</p>
         <p style=${{ margin: '12px 0 0', display: 'flex', alignItems: 'baseline', gap: 8 }}>${p.price
           ? html`<span style=${{ font: '500 22px/28px var(--sans)', letterSpacing: '-0.22px' }}>≈ ${yen(p.price)}</span><span style=${mono13}>${[usd(p.price), p.priceFor && `for ${p.priceFor}`, p.priceNote, p.size].filter(Boolean).join(' · ')}</span>`
-          : html`<span style=${mono13}>${p.size} · price not listed</span>`}</p>
+          : html`<span style=${mono13}>${[p.size, 'price not listed'].filter(Boolean).join(' · ')}</span>`}</p>
         ${!p.live && html`<div style=${{ position: 'absolute', right: -4, top: -4 }}><${GlassIcon} icon="pin" label="Where to find" onClick=${() => app.push('where', { id: p.id })} /></div>`}</div>
       ${p.contains === null ? html`<div style=${{ marginTop: 18 }}><${AlertBanner} icon="info">Payke can’t check your alerts yet: no ingredient list for this one</${AlertBanner}></div>`
         : hits.length ? html`<div style=${{ marginTop: 18 }}><${AlertBanner}>Contains ${hits.map(alertLabel).join(' and ').toLowerCase()}, ${hits.length > 1 ? 'two' : 'one'} of your alerts</${AlertBanner}></div>` : null}
-      <div ref=${tabsRef} style=${{ marginTop: 20 }}><${Tabs} value=${tab} onChange=${pickTab} items=${[{ id: 'overview', label: 'Overview' }, { id: 'ingredients', label: 'Ingredients' }, { id: 'how', label: 'How to use' }]} /></div>
+      <div ref=${tabsRef} style=${{ marginTop: 20 }}><${Tabs} value=${tab} onChange=${pickTab} items=${[{ id: 'overview', label: 'Overview' }, { id: 'ingredients', label: 'Ingredients' }, { id: 'how', label: p.howTab || 'How to use' }]} /></div>
       <div key=${tab} style=${{ paddingTop: 16, animation: `fade-in ${tab === 'how' ? 400 : 450}ms cubic-bezier(0.32,0.72,0,1) both` }}>
         ${tab === 'overview' && html`<p class="lead">${p.summary.split(/(?<=\.)\s/)[0]}</p>
           <div class="facts">${p.glance.map(([k, v]) => html`<div key=${k}><span>${k}</span><b style=${v === 'Not listed' ? { color: '#6b6b6b', fontWeight: 400 } : null}>${v}</b></div>`)}</div>
@@ -55,7 +57,7 @@ export function Product({ params }) {
           ${more && html`<div class="editorial">${shotsFor(p).map(sh => html`<figure key=${sh.src}>
             <div class=${`shot ${sh.kind}${sh.edge ? ' edge' : ''}`}><img src=${asset(sh.src)} alt=${`${sh.title}: ${sh.text}`} loading="lazy" style=${{ filter: sh.tone, objectPosition: sh.pos }} /></div>
             <figcaption><b>${sh.title}</b>${sh.text}</figcaption></figure>`)}
-            <p class="note" style=${{ marginTop: 0 }}>First photo: the real product placed in an AI-made scene · others made with AI</p></div>`}
+            <p class="note" style=${{ marginTop: 0 }}>${SHOT_NOTES[p.id] || 'First photo: the real product placed in an AI-made scene · others made with AI'}</p></div>`}
           ${p.live && html`<p class="note">From ${p.sources.map(s => s.name).join(' · ')} · not checked by Payke</p>`}`}
         ${tab === 'ingredients' && (p.ingredients ? html`<p class="lead">${p.ingredients.length} key ingredients, checked against your alerts</p>
           <div style=${{ marginTop: 8 }}>${p.ingredients.map(i => { const mine = i.alert && app.profile.alerts.includes(i.alert);
@@ -63,14 +65,14 @@ export function Product({ params }) {
           <p class="note">${p.ingredientsSource}</p>`
           : html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed. Payke never fills gaps with guesses; ask staff or check the box.</p>`)}
         ${tab === 'how' && !p.howTo.length && html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed in the sources. Check the package, or ask staff.</p>`}
-        ${tab === 'how' && p.howTo.length > 0 && html`<p class="lead">${p.howTo.length} steps, from the package directions</p>
+        ${tab === 'how' && p.howTo.length > 0 && html`<p class="lead">${p.howKind === 'tips' ? `${p.howTo.length} tips` : `${p.howTo.length} steps, from the package directions`}</p>
           <ol class="steps">${p.howTo.map((s, i) => html`<li key=${s}><span>${i + 1}</span>${s}</li>`)}</ol>
           <p class="note">${p.howToSource}</p>`}
       </div>
       ${hits.length > 0 && html`<p class="sources" style=${{ marginTop: 36 }}>For you</p>
         <button class="btn glass press" style=${{ marginTop: 8, justifyContent: 'flex-start', gap: 10, padding: '0 16px 0 14px' }} onClick=${() => app.push('results', { q: `${alertLabel(hits[0])}-free ${p.type.toLowerCase()}` })}>
           <${Icon} name="logo" size=${24} /><span style=${{ flex: 1, textAlign: 'left' }}>${alertLabel(hits[0])}-free ${plural(p.type.toLowerCase())}</span><${Icon} name="chevR" size=${20} /></button>`}
-      ${pairs.length > 0 && html`<p class="sources" style=${{ marginTop: 36 }}>Pairs with this</p>
+      ${pairs.length > 0 && html`<p class="sources" style=${{ marginTop: 36 }}>More for you</p>
         <div style=${{ display: 'flex', gap: 12, padding: '8px 0', marginTop: 8 }}>${pairs.map(q => html`<button key=${q.id} class="press" style=${{ width: 110, flex: 'none', textAlign: 'left' }} onClick=${() => app.push('product', { id: q.id })}>
           <span class="thumb" style=${{ width: 110, height: 110, borderRadius: 20 }}><img src=${asset(q.image)} alt="" style=${{ width: 90, height: 90 }} /></span>
           <span style=${{ display: 'block', marginTop: 12, font: '400 13px/18px var(--sans)', color: 'var(--ink)' }}>${q.name}</span></button>`)}</div>`}
@@ -110,7 +112,7 @@ export function Where({ params }) {
         <div style=${{ position: 'absolute', left: '50%', top: 168, width: 0, height: 0, transform: 'scale(.82)' }}>
           ${RINGS.map(([r, l]) => html`<i key=${l} style=${{ position: 'absolute', left: -r, top: -r, width: 2 * r, height: 2 * r, borderRadius: '50%', border: '.6px solid #d9d9d9' }}></i>
             <span key=${l + 't'} style=${{ position: 'absolute', top: r + 3, left: 0, transform: 'translateX(-50%)', font: '400 11px/14px var(--mono)', color: 'var(--muted)', whiteSpace: 'nowrap' }}>${l}</span>`)}
-          <i style=${{ position: 'absolute', left: 0, top: -1, width: len, height: 2, background: 'var(--ink)', borderRadius: 1, transformOrigin: '0 50%', transform: `rotate(${ang}deg)`, transition: `width ${t}, transform ${t}` }}></i>
+          <i key=${store.id} style=${{ position: 'absolute', left: 0, top: -1, width: len, height: 2, background: 'var(--ink)', borderRadius: 1, transformOrigin: '0 50%', transform: `rotate(${ang}deg)`, animation: `line-out ${t} backwards` }}></i>${/* a new line per store, drawn straight out from you */''}
           <i style=${{ position: 'absolute', left: -6, top: -6, width: 12, height: 12, borderRadius: 6, background: 'var(--ink)' }}></i>
           <span style=${{ position: 'absolute', top: 10, left: 0, transform: 'translateX(-50%)', font: '400 11px/14px var(--mono)', color: 'var(--ink)' }}>YOU</span>
           ${STORES.map(s => { const on = s.id === sel, g = on ? 40 : 20, dot = on ? 14 : 8;

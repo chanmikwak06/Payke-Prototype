@@ -1,10 +1,10 @@
 // Onboarding survey · prototype_v.2 (Figma section 619:25098): O1–O5 → O6 Ready → Home. Splash and Welcome are in opening.js.
 // The same step screens are reused from Profile with { edit: true } (R1a–R1d): footer says Done, no Skip.
-import { html, useState, useEffect, useRef, asset, sleep, reducedMotion } from '../lib.js';
+import { html, useState, useEffect, useRef, asset, reducedMotion } from '../lib.js';
 import { animate } from 'motion';
 import { useApp } from '../store.js';
 import { Screen, TopBar, Button, Icon, Sheet, Label } from '../components.js';
-import { CATEGORIES, ALERTS, PRIORITIES, CITIES, LANGUAGES, MORE_LANGUAGES } from '../data/products.js';
+import { CATEGORIES, ALERTS, PRIORITIES, CITIES, LANGUAGES, MORE_LANGUAGES, prioritiesOf } from '../data/products.js';
 
 const STEPS = ['ob-language', 'ob-trip', 'ob-interests', 'ob-alerts', 'ob-priority'];
 const fmt = iso => new Date(iso + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -133,21 +133,23 @@ export function Alerts({ params }) {
 }
 
 export function Priority({ params }) {
-  const app = useApp(); const v = app.profile.priority;
-  return html`<${Step} step="ob-priority" edit=${params.edit} title=${'What matters\nthe most?'} finishLabel="Finish" canContinue=${v !== undefined}>
-    <div class="stack-v stagger">${[...PRIORITIES, { id: null, label: 'None' }].map(p => html`<${Option} key=${p.label} on=${v === p.id}
-      onClick=${() => app.setProfile(x => ({ ...x, priority: p.id }))}>${p.label}</${Option}>`)}</div>
+  const app = useApp(); const answered = app.profile.priority !== undefined, sel = prioritiesOf(app.profile);
+  // Pick as many as matter; None clears them.
+  const toggle = id => app.setProfile(x => { const cur = prioritiesOf(x); return { ...x, priority: id === null ? [] : cur.includes(id) ? cur.filter(v => v !== id) : [...cur, id] }; });
+  return html`<${Step} step="ob-priority" edit=${params.edit} title=${'What matters\nthe most?'} finishLabel="Finish" canContinue=${answered}>
+    <div class="stack-v stagger">${[...PRIORITIES, { id: null, label: 'None' }].map(p => html`<${Option} key=${p.label} on=${p.id === null ? answered && !sel.length : sel.includes(p.id)}
+      onClick=${() => toggle(p.id)}>${p.label}</${Option}>`)}</div>
   </${Step}>`;
 }
 
 // O6 Ready (Figma 619:26546). Arrives from O5 instantly; its own keyframes fade the O5 ghost out and build the
-// receipt in. Start exploring → O6a (SA 700 expo: barcode drops to centre, chevrons in) → 0.1 s → O6b (SA 600 expo:
-// chevrons close in) → 0.25 s → H1 (SA 700 expo). Layer positions are from O6/O6a/O6b, relative to the nav (y 62) and the 402 frame's centre line (x 201).
+// receipt in. Start exploring → O6a (barcode drops to centre, chevrons in) → O6b (chevrons close in) → H1, played as
+// one continuous move. Layer positions are from O6/O6a/O6b, relative to the nav (y 62) and the 402 frame's centre line (x 201).
 const CODE_BARS = [[12.5, 7.5], [26.25, 2.5], [35, 10], [51.25, 2.5], [60, 5], [71.25, 12.5], [90, 2.5], [98.75, 7.5], [112.5, 2.5], [121.25, 10], [137.5, 2.5], [146.25, 5], [157.5, 2.5], [166.25, 7.5], [180, 5]];
 const CODE_X = [28.75, 67.5, 102.5, 136.25, 171.25];
 const LANG_CODE = { English: 'EN', '한국어': 'KO', '繁體中文': 'ZH', '简体中文': 'ZH', '日本語': 'JA' };
 // The receipt's code line reads back the answers: language · city · interests · alerts · priority.
-const codeText = p => [LANG_CODE[p.language] || (p.language ? p.language.slice(0, 2).toUpperCase() : '—'), p.city ? p.city.slice(0, 3).toUpperCase() : '—', String(p.interests?.length || 0), String(p.alerts?.length || 0), p.priority ? '1' : '0'];
+const codeText = p => [LANG_CODE[p.language] || (p.language ? p.language.slice(0, 2).toUpperCase() : '—'), p.city ? p.city.slice(0, 3).toUpperCase() : '—', String(p.interests?.length || 0), String(p.alerts?.length || 0), String(prioritiesOf(p).length)];
 const mono = (size, lh, track, weight = 400) => ({ font: `${weight} ${size}px/${lh}px "Geist Mono", var(--mono)`, letterSpacing: track });
 const EXPO_E = [0.16, 1, 0.3, 1];
 
@@ -179,22 +181,34 @@ export function Ready() {
   const start = async () => {
     if (busy) return; setBusy(true);
     if (!reducedMotion()) {
-      const a = { duration: 0.7, ease: EXPO_E }, b = { duration: 0.6, ease: EXPO_E };
-      await Promise.all([animate(q('code'), { y: 314 }, a), animate(q('content'), { opacity: 0 }, a), animate(q('chev-l'), { opacity: 1 }, a), animate(q('chev-r'), { opacity: 1 }, a)]);
-      await sleep(100);
-      await Promise.all([animate(q('chev-l'), { x: 92 }, b), animate(q('chev-r'), { x: -83 }, b)]);
-      await sleep(250);
-      // O6b → H1 (SA 700 expo): the chevrons land on the Home mark's ink (H1: L 147.2, 373.9 · R 196.1, 353.1) while the
-      // rest of O6 fades; Home then dissolves in around a mark that is already in place.
-      await Promise.all([animate(q('chev-l'), { x: 138.0, y: 3.9 }, a), animate(q('chev-r'), { x: -135.5, y: 3.9 }, a),
-        ...['code', 'footer', 'back'].map(k => animate(q(k), { opacity: 0 }, { duration: 0.35, ease: 'easeOut' }))]);
+      // One continuous move (storyboard O6a → O6b → H1): the barcode drops to centre, the chevrons slide in and scan
+      // across it, each bar vanishing as a chevron passes over it, and they land on the Home mark's ink
+      // (H1: L 147.2, 373.9 · R 196.1, 353.1). Home then dissolves in around a mark that is already in place.
+      const code = q('code'), L = q('chev-l'), R = q('chev-r');
+      const cr = code.getBoundingClientRect(), s = cr.width / code.offsetWidth; // screen px per CSS px (the phone frame may be scaled)
+      const mid = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+      const lc = mid(L), rc = mid(R);
+      const scan = p => { // p: 0 → 1 along the close; the scan line is each chevron's centre
+        const lx = -30 + 168 * p, rx = 30 - 165.5 * p, y = 3.9 * p;
+        L.style.transform = `translate(${lx}px, ${y}px)`; R.style.transform = `translate(${rx}px, ${y}px)`;
+        const left = Math.max(0, (lc + lx * s - cr.left) / s), right = Math.max(0, (cr.right - rc - rx * s) / s);
+        code.style.clipPath = `inset(0 ${right}px 0 ${left}px)`;
+      };
+      scan(0);
+      await Promise.all([
+        animate(code, { y: 314 }, { duration: 0.7, ease: EXPO_E }),
+        animate(0, 1, { duration: 1.25, delay: 0.2, ease: [0.5, 0, 0.15, 1], onUpdate: scan }),
+        animate(code, { opacity: 0 }, { duration: 0.3, delay: 1.15, ease: 'easeIn' }), // the last bars, inside the mark, as it lands
+        ...['content', 'footer', 'back'].map(k => animate(q(k), { opacity: 0 }, { duration: 0.4, ease: 'easeOut' })),
+        ...[L, R].map(el => animate(el, { opacity: [0, 1] }, { duration: 0.45, delay: 0.2, ease: 'easeOut' })),
+      ]);
     }
     app.setOnboarded(true); app.reset('home');
   };
   const now = new Date();
   const date = `${String(now.getDate()).padStart(2, '0')} ${now.toLocaleString('en-US', { month: 'short' }).toUpperCase()} ${now.getFullYear()}  ${now.toTimeString().slice(0, 5)}`;
   const rows = [['Language', profile.language || 'Not set'], ['Shopping in', profile.city ? `${profile.city}${profile.dates ? ' · ' + tripLabel(profile.dates) : ''}` : 'Not set'],
-    ['Interests', label(profile.interests, CATEGORIES), true], ['Alerts', label(profile.alerts, ALERTS), true], ['Priority', PRIORITIES.find(p => p.id === profile.priority)?.label || (profile.priority === null ? 'None' : 'Not set')]];
+    ['Interests', label(profile.interests, CATEGORIES), true], ['Alerts', label(profile.alerts, ALERTS), true], ['Priority', profile.priority === undefined ? 'Not set' : label(prioritiesOf(profile), PRIORITIES), true]];
   return html`<${Screen} label="You’re all set"><div ref=${root} style=${{ display: 'contents' }}>
     <div style=${{ height: 52, position: 'relative', flex: 'none', zIndex: 2 }}>
       <button data-k="back" class="press glass glass-sm" aria-label="Back" onClick=${() => app.pop()} style=${{ position: 'absolute', left: 24, top: 4, width: 44, height: 44, borderRadius: 22, display: 'grid', placeItems: 'center' }}><${Icon} name="chevL" size=${22} /></button>
@@ -205,7 +219,7 @@ export function Ready() {
       <div data-k="ghost-content" aria-hidden="true" inert="" style=${{ position: 'absolute', top: 52, left: 0, right: 0, height: 248, overflow: 'hidden', padding: '32px 24px 0', opacity: 0, pointerEvents: 'none' }}>
         <p style=${{ whiteSpace: 'pre-line', margin: 0, font: '500 34px/41px var(--sans)', letterSpacing: '-0.34px' }}>${'What matters\nthe most?'}</p>
         <div style=${{ height: 28 + 12 }}></div>
-        <div style=${{ display: 'grid', gap: 12 }}>${PRIORITIES.slice(0, 4).map(p => html`<${Option} key=${p.id} on=${profile.priority === p.id}>${p.label}</${Option}>`)}</div>
+        <div style=${{ display: 'grid', gap: 12 }}>${PRIORITIES.slice(0, 4).map(p => html`<${Option} key=${p.id} on=${prioritiesOf(profile).includes(p.id)}>${p.label}</${Option}>`)}</div>
       </div>
     </div>
     <div data-k="content" class="body no-pad-b" style=${{ padding: '32px 24px 16px', display: 'flex', flexDirection: 'column', gap: 21 }}>

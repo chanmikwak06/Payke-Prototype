@@ -3,7 +3,8 @@
 import { html, useState, useEffect, useRef, asset, persist, cx, sleep } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, TopBar, Button, Icon, Sheet, Thumb, priceMeta, GlassIcon, AskBar, ListRow, Label } from '../components.js';
-import { byJan, byId, PRODUCTS } from '../data/products.js';
+import { byJan, byId } from '../data/products.js';
+import { photoData } from '../services/ai.js';
 import { startCamera, stopStream, scanVideo, scanImage, lookupBarcode, validEan, vibrate } from '../services/device.js';
 import { lookupProduct, toLocal } from '../services/catalog.js';
 
@@ -69,8 +70,8 @@ export function Scan({ params }) {
     if (!file) return;
     const code = await scanImage(file);
     if (code) return handleCode(code, 'Scanned · photo');
-    const guess = [...PRODUCTS].sort((a, b) => ((app.profile.interests.indexOf(a.category) + 10) % 10) - ((app.profile.interests.indexOf(b.category) + 10) % 10))[0];
-    app.push('results', { q: 'What is this?', possible: guess.id }); // SIMULATED: no image recognition
+    // No barcode in the picture: Payke AI reads the pack (Results shows "Looking at your photo" meanwhile).
+    try { app.push('results', { q: 'What is this?', image: await photoData(file) }); } catch { app.say('Couldn’t read that image · try another'); }
   };
   const takePhoto = async () => {
     const v = video.current;
@@ -101,7 +102,7 @@ export function Scan({ params }) {
       <p style=${{ margin: '6px 0 0', font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>${cam === 'none' ? 'This device has no camera Payke can use. Identify the product another way.' : 'Turn it on in Settings, or identify the product another way.'}</p></div>
     <div class="spacer"></div>
     <div style=${{ padding: '16px 24px calc(var(--safe-bottom) + 8px)', display: 'grid', gap: 12, flex: 'none' }}><${Button} onClick=${() => fileIn.current.click()}>Choose a Photo</${Button}><${Button} onClick=${() => app.push('scan-type')}>Type the number</${Button}>
-      ${cam === 'denied' && html`<button class="press" style=${{ height: 44, font: '500 15px/20px var(--sans)', color: 'var(--graphite)' }} onClick=${() => app.say('Browser settings → Site settings → Camera')}>Open Settings</button>`}</div>
+      ${cam === 'denied' && html`<button class="press" style=${{ height: 44, justifySelf: 'center', font: '500 15px/20px var(--sans)', color: 'var(--graphite)' }} onClick=${() => app.say('Browser settings → Site settings → Camera')}>Open Settings</button>`}</div>
     <input ref=${fileIn} type="file" accept="image/*" hidden onChange=${e => fromImage(e.target.files[0])} /></${Screen}>`;
 
   const p = found?.product;

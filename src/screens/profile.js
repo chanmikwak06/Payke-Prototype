@@ -3,7 +3,7 @@
 import { html, dayLabel, clock, asset } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, TopBar, ListRow, Label, Button, Thumb, Icon } from '../components.js';
-import { ALERTS, PRIORITIES, USD_RATE, byId } from '../data/products.js';
+import { ALERTS, PRIORITIES, USD_RATE, byId, prioritiesOf } from '../data/products.js';
 import { tripLabel } from './onboarding.js';
 
 export function Profile() {
@@ -20,7 +20,7 @@ export function Profile() {
       <p class="sources" style=${{ margin: '20px 0 8px' }}>For you</p>
       <${ListRow} label="Language" value=${p.language || 'Not set'} onClick=${() => app.push('ob-language', { edit: true })} />
       <${ListRow} label="Alerts" value=${alerts} onClick=${() => app.push('ob-alerts', { edit: true })} />
-      <${ListRow} label="What matters most" value=${PRIORITIES.find(x => x.id === p.priority)?.label.replace('Best ', '').replace(/^./, c => c.toUpperCase()) || 'None'} onClick=${() => app.push('ob-priority', { edit: true })} />
+      <${ListRow} label="What matters most" value=${prioritiesOf(p).map(id => PRIORITIES.find(x => x.id === id)?.label.replace('Best ', '').replace(/^./, c => c.toUpperCase())).filter(Boolean).join(', ') || 'None'} onClick=${() => app.push('ob-priority', { edit: true })} />
       <${ListRow} label="Currency" value=${`¥ with US$ (¥${USD_RATE} = $1)`} onClick=${() => app.say('Currency is fixed to yen with US$ in this prototype')} />
       <p class="sources" style=${{ margin: '20px 0 8px' }}>Payke AI</p>
       <${ListRow} label="History" value=${`${app.history.length} chats · on this phone`} onClick=${() => app.push('history')} />

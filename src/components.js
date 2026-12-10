@@ -4,6 +4,7 @@ import { html, useState, useEffect, useRef, asset, cx, yen, reducedMotion } from
 import { useApp } from './store.js';
 import { usd } from './data/products.js';
 import { listen } from './services/device.js';
+import { startMark, BOX as MARK_BOX } from './mark.js';
 
 /* ---------- inline SVG for the Payke AI mark layers (Figma: Payke AI → Ink, Glass · Top, Glass · Bottom)
    and the Payke icon set (Figma: 06 Design system → Icons, icon/[name], exported as-is) ---------- */
@@ -16,7 +17,7 @@ const ICON_FILES = {
   bookmarkFill: 'bookmark-filled', bookmark: 'bookmark', scan: 'scan', user: 'user', mic: 'mic', logo: 'logo',
 };
 export async function preloadSvgs() {
-  const files = { ink: 'ai/ink.svg', top: 'ai/glass-top.svg', bottom: 'ai/glass-bottom.svg' };
+  const files = { ink: 'ai/ink.svg' };
   await Promise.all([
     ...Object.entries(files).map(async ([k, f]) => {
       const t = await (await fetch(asset(f))).text();
@@ -28,7 +29,7 @@ export async function preloadSvgs() {
 
 // Icons use the Figma icon/* glyphs (fill = currentColor). Names the Figma set doesn't have fall back to a plain path.
 const P = { check: 'M5 12.5l4.5 4.5L19 7.5' };
-export function Icon({ name, size = 20, color }) {
+export function Icon({ name, size = 20, color = name === 'bookmarkFill' ? 'var(--saved)' : undefined }) { // Saved is red
   const svg = ICONS[ICON_FILES[name]];
   if (svg) return html`<span class="ic" aria-hidden="true" style=${{ width: size, height: size, color }} dangerouslySetInnerHTML=${{ __html: svg }}></span>`;
   return html`<svg width=${size} height=${size} viewBox="0 0 24 24" aria-hidden="true" fill="none"
@@ -65,26 +66,21 @@ export function TopBar({ back = true, onBack, right, center, close, fade }) {
     <div style=${{ display: 'flex', gap: 4 }}>${right}</div></div>`;
 }
 
-/* ---------- Payke AI mark (Figma: Payke AI · motion on Home) ---------- */
-// state: idle (light sweep) · listening (strokes part 28 pt, light bars track level) · column (words between the brackets)
-//        thinking (only the glass turns) · resolve
+/* ---------- Payke AI mark (Figma: Payke AI · Ink strokes; motion in src/mark.js) ---------- */
+// state: idle (Ticker: feature icons roll through the mark) · listening (strokes part 25 pt, icons swell with your voice) ·
+//        column (strokes part wide for the words between them, icons step aside) · thinking (Viewfinder) · resolve (settle)
 export function PaykeMark({ state = 'idle', level = 0, size = 180, children, style }) {
-  const bars = [0.55, 1, 0.8, 0.65].map((k, i) => 6 + Math.round(28 * Math.min(1, level * k * (0.7 + ((i * 37) % 10) / 20))));
-  const mask = `url("${asset('ai/glass-top.svg')}")`;
-  return html`<div class=${cx('mark', `is-${state}`)} style=${{ transform: size !== 180 ? `scale(${size / 180})` : undefined, '--glass-mask': mask, ...style }} aria-hidden="true">
-    <div class="layer ink" dangerouslySetInnerHTML=${{ __html: SVG.ink }}></div>
-    <div class="glass-layer">
-      <div class="layer glass-top" dangerouslySetInnerHTML=${{ __html: SVG.top }}></div>
-      <div class="layer glass-bottom" dangerouslySetInnerHTML=${{ __html: SVG.bottom }}></div>
-    </div>
-    <div class="sweep"></div>
-    <div class="bars">${bars.map((hgt, i) => html`<i key=${i} style=${{ height: state === 'listening' ? hgt : 6 }}></i>`)}</div>
+  const canvas = useRef(), live = useRef();
+  live.current = { state, level };
+  useEffect(() => startMark(canvas.current, SVG.ink, () => live.current, ['scan', 'info', 'compare', 'bookmark'].map(n => ICONS[n])), []); // Scan, Understand (info until it has an icon), Compare, Saved
+  return html`<div class=${cx('mark', `is-${state}`)} style=${{ transform: size !== 180 ? `scale(${size / 180})` : undefined, ...style }} aria-hidden="true">
+    <canvas ref=${canvas} style=${{ position: 'absolute', left: MARK_BOX.left, top: MARK_BOX.top, width: MARK_BOX.w, height: MARK_BOX.h, pointerEvents: 'none' }}></canvas>
     ${children}</div>`;
 }
 
 /* ---------- ask bar (Figma: pk/ask-bar) — one capsule: type, or tap the mic to speak ---------- */
 // `voiceOn` (optional): Home runs voice itself on the stage → pass { t0, onCancel, onStop } and an onMic handler.
-export function AskBar({ placeholder = 'Ask Payke anything', onAsk, trailing = 'scan', onTrailing, onFocusField, rotate, disabled, onMic, voiceOn }) {
+export function AskBar({ placeholder = 'Ask Payke anything', onAsk, trailing = 'scan', onTrailing, onFocusField, rotate, disabled, onMic, voiceOn, onMark }) {
   const app = useApp();
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState('');
@@ -128,11 +124,11 @@ export function AskBar({ placeholder = 'Ask Payke anything', onAsk, trailing = '
         <button class="stop press" aria-label="Stop" onClick=${() => (voiceOn ? voiceOn.onStop() : session.current?.stop?.())}><i></i></button>
         ${voice?.text && html`<span class="sr" aria-live="polite">${voice.text}</span>`}
       </div>` : html`<form class="askbar glass" onSubmit=${submit} style=${disabled ? { opacity: .5 } : null}>
-        <span class="mark24"><${Icon} name="logo" size=${24} /></span>
+        <button type="button" class="mark24 press" aria-label="Home" onClick=${onMark || (() => app.reset('home'))} style=${{ boxSizing: 'content-box', padding: 10, margin: -10 }}><${Icon} name="logo" size=${24} /></button>  ${/* the mark is Home navigation; Home passes onMark to scroll to the top */''}
         ${typing ? html`<input ref=${inputRef} class="field" value=${text} enterkeyhint="search" aria-label=${placeholder}
             onInput=${e => setText(e.target.value)} onBlur=${() => !text && setTyping(false)} placeholder=${placeholder} />`
           : html`<button type="button" class="field" disabled=${disabled} onClick=${() => (onFocusField ? onFocusField() : setTyping(true))}>
-              <span key=${ph} class=${rotate ? 'placeholder-rot' : ''}>${label}</span></button>`}
+              <span key=${ph} class=${rotate ? 'placeholder-rot' : ''} style=${{ display: 'block', flex: 1, minWidth: 0 }}><${Marquee} once=${!!rotate}>${label}</${Marquee}></span></button>`}
         <button type="button" class="mic press" aria-label="Speak" onClick=${onMic || startVoice} disabled=${disabled}><${Icon} name="mic" size=${24} /></button>
       </form>`}
     ${trailing && !live && html`<${GlassIcon} lg icon=${trailing === 'more' ? null : trailing === 'close' ? 'close' : 'scan'} label=${trailing === 'more' ? 'More actions' : trailing === 'close' ? 'Close' : 'Scan'}
@@ -141,13 +137,22 @@ export function AskBar({ placeholder = 'Ask Payke anything', onAsk, trailing = '
   </div>`;
 }
 
+// Long one-line text slides along to show all of it, pausing at each end; short text stays still.
+// once: a single pass (the rotating ask bar hint changes every 4 s).
+export function Marquee({ children, once }) {
+  const box = useRef(); const [dx, setDx] = useState(0);
+  useEffect(() => { const el = box.current; const d = el ? el.scrollWidth - el.clientWidth : 0; setDx(d > 2 && !reducedMotion() ? d : 0); }, [children]);
+  return html`<span ref=${box} class=${cx('marquee', dx && 'running')}><span class=${cx(dx && (once ? 'run once' : 'run'))}
+    style=${dx ? { '--dx': `-${dx}px`, '--t': `${Math.max(4, dx / 18).toFixed(1)}s` } : null}>${children}</span></span>`;
+}
+
 /* ---------- product row (Figma: result row, saved row, recent row) ---------- */
 export const Thumb = ({ p, size = 72 }) => html`<span class="thumb" style=${{ width: size, height: size }}>${p.image ? html`<img src=${p.image.startsWith('http') ? p.image : asset(p.image)} alt="" loading="lazy" />` : null}</span>`;
 export const priceMeta = p => [p.size, p.price && `≈ ${yen(p.price)}`, p.price && usd(p.price)].filter(Boolean).join(' · ');
 export function ProductRow({ p, sub, meta, note, onClick }) {
   return html`<button class="prow press" onClick=${onClick}>
     <${Thumb} p=${p} />
-    <span class="txt"><span class="name">${p.name}</span><span class="t-small">${sub ?? p.sub}</span>
+    <span class="txt"><span class="name"><${Marquee}>${p.name}</${Marquee}></span><span class="t-small">${sub ?? p.sub}</span>
       ${note && html`<span class="note"><${Icon} name="warn" size=${12} />${note}</span>`}
       <span class="t-mono">${meta ?? priceMeta(p)}</span></span></button>`;
 }

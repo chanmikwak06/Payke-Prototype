@@ -26,6 +26,8 @@ export const PRIORITIES = [
   { id: 'value', label: 'Best value' }, { id: 'rated', label: 'Top rated' },
   { id: 'local', label: 'Local favorites' }, { id: 'gentle', label: 'Gentle ingredients' },
 ];
+// profile.priority: a list of ids, [] = None, undefined = not answered yet. Older profiles saved one id (or null).
+export const prioritiesOf = profile => (profile?.priority == null ? [] : [].concat(profile.priority));
 
 export const USD_RATE = 157; // ¥157 = $1, as in the Figma profile screen
 
@@ -54,7 +56,7 @@ export const PRODUCTS = [
   },
   {
     id: 'melano-cc', jan: '4987241169658', janVerified: 'OBF',
-    name: 'Melano CC Medicated Essence', nameJa: 'メラノCC 薬用しみ集中対策美容液', brand: 'Rohto',
+    name: 'Melano CC', nameJa: 'メラノCC 薬用しみ集中対策美容液', brand: 'Rohto',
     category: 'skincare', type: 'Serum', sub: 'Vitamin C spot care · quasi-drug', size: '20 mL', grams: 20, price: 958,
     image: 'products/melano-cc.png', looks: ['yellow', 'orange', 'small', 'bottle', 'serum', 'vitamin c'],
     summary: 'A targeted serum with activated vitamin C for dark spots and dullness. Japan classes it as a quasi-drug (医薬部外品).',
@@ -93,7 +95,7 @@ export const PRODUCTS = [
     ],
     ingredientsSource: 'Translated from the Japanese label · Source: Open Food Facts',
     howTo: ['Best served chilled', 'Drink after sweating, bathing or a long walk'],
-    howToSource: 'Summarized from the maker’s guidance (Otsuka)',
+    howToSource: 'Summarized from the maker’s guidance (Otsuka)', howTab: 'When to drink', howKind: 'tips',
     src: { jan: 'OFF', ingredients: 'OFF', nutrition: 'OFF', price: 'GUIDE' },
   },
   {
@@ -114,7 +116,7 @@ export const PRODUCTS = [
     ],
     ingredientsSource: 'From the English label · Source: Open Food Facts',
     howTo: ['Put about 2 heaped spoonfuls in a cup', 'Add hot or cold water or milk', 'Stir until smooth'],
-    howToSource: 'Summarized from the package directions',
+    howToSource: 'Summarized from the package directions', howTab: 'How to make',
     src: { jan: 'OFF', ingredients: 'OFF', allergens: 'OFF', price: 'GUIDE' },
   },
   {
@@ -128,7 +130,7 @@ export const PRODUCTS = [
     contains: null, // no ingredient list yet → the E6 "Missing info" state
     ingredients: null,
     howTo: ['Keep at room temperature, away from sunlight', 'Best within a week of purchase'],
-    howToSource: 'Summarized from the box',
+    howToSource: 'Summarized from the box', howTab: 'Storage', howKind: 'tips',
     src: { jan: 'OFF', nutrition: 'OFF', price: 'FIGMA' },
   },
   {
@@ -191,6 +193,32 @@ export const PRODUCTS = [
     howToSource: 'Summarized from the maker’s directions (Rohto)',
     src: { jan: 'OBF', ingredients: 'MAKER', price: 'GUIDE' },
   },
+  // Name, size and JAN from Open Beauty Facts; ingredients and directions read from the pack label in its photo.
+  // Image: packshot supplied by the user (current pack), background removed with macOS Vision.
+  {
+    id: 'fino-premium-touch', jan: '4550516493583', janVerified: 'OBF',
+    name: 'Fino Premium Touch Hair Mask', nameJa: 'フィーノ プレミアムタッチ 浸透美容液ヘアマスク', brand: 'Fino (Fine Today)',
+    category: 'cosmetics', type: 'Hair mask', sub: 'Rinse-off treatment for damaged hair', size: '230 g', grams: 230, price: 1100,
+    image: 'products/fino-premium-touch.png', looks: ['red', 'silver', 'jar', 'hair', 'hair mask', 'treatment'],
+    summary: 'A rich rinse-off hair mask for damaged hair, with eight beauty-serum ingredients including royal jelly. Grace floral scent.',
+    glance: [['Type', 'Hair mask'], ['Scent', 'Grace floral'], ['Size', '230 g'], ['Made in', 'Japan']], describe: 'a rich hair mask for damaged hair',
+    tags: ['Hair mask', 'Grace floral scent', '230 g'],
+    contains: ['fragrance'],
+    ingredients: [
+      { name: 'Royal jelly extract', role: 'Conditioning' },
+      { name: 'Trehalose and sorbitol', role: 'Moisturizing' },
+      { name: 'PCA', role: 'Moisturizing' },
+      { name: 'Phytosteryl derivative', role: 'Conditioning' },
+      { name: 'Squalane and pearl peptide', role: 'Smoothing' },
+      { name: 'Glutamic acid', role: 'Conditioning' },
+      { name: 'Fragrance', role: 'Grace floral scent', alert: 'fragrance' },
+    ],
+    ingredientsSource: 'Beauty-serum ingredients named on the pack, paired as the pack pairs them · Label photo: Open Beauty Facts',
+    howTo: ['After shampooing, gently squeeze the water out', 'Apply mainly to damaged parts: 1–2 grape-sized scoops for mid-length hair', 'Work it in well, then rinse (rinsing right away still works)', 'Use it every wash or as a special treatment'],
+    howToSource: 'Translated from the Japanese directions on the pack · Label photo: Open Beauty Facts',
+    claims: { sensitive: false },
+    src: { jan: 'OBF', name: 'OBF', ingredients: 'MAKER', price: 'GUIDE' },
+  },
 ];
 
 // Products found live through the Payke server (services/catalog.js), kept on this device so Saved and Recent can reopen them.
@@ -207,12 +235,27 @@ export const per10 = p => (p.grams ? Math.round(p.price / p.grams * 10) : null);
 // Stores around you (P5). ILLUSTRATIVE: positions, stock and walk times copied from the Figma P5 example;
 // prices scale the product's typical price by each store's factor (Senka: ¥528 / 538 / 548 / 660 / 715).
 // dx/dy: pin offset from "you" on the 402-wide map; side: which side the price label sits.
+// photo: a real store front of that chain from Wikimedia Commons (credit: which branch, author, licence; listed in the README, not on screen).
+// logo: from Wikimedia Commons, public domain (text logos): Matsukiyo_logo.svg, 7-Eleven_logo_2021.svg, Daikoku_Drug_Logo.png, The_loft_corp_logo.svg, Don_quijote_logo.svg.
 export const STORES = [
-  { id: 'mk', name: 'Matsumoto Kiyoshi', jp: 'マツモトキヨシ', stock: 'in', factor: 1, walk: 5, dx: 42, dy: 29, side: 'r', photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Matsumoto Kiyoshi Shibuya' },
-  { id: '711', name: '7-Eleven', jp: 'セブン-イレブン', stock: 'low', factor: 715 / 528, walk: 1, dx: -14, dy: -14, side: 'l', photo: 'stores/don-quijote.jpg', q: '7-Eleven Shibuya' },
-  { id: 'daikoku', name: 'Daikoku Drug', jp: 'ダイコクドラッグ', stock: 'out', factor: 548 / 528, walk: 10, dx: 71, dy: -71, side: 'r', photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Daikoku Drug Shibuya' },
-  { id: 'loft', name: 'Loft', jp: 'ロフト', stock: 'in', factor: 660 / 528, walk: 12, dx: -100, dy: 70, side: 'l', photo: 'stores/matsumoto-kiyoshi.jpg', q: 'Shibuya Loft' },
-  { id: 'donki', name: 'Don Quijote', jp: 'ドン・キホーテ', stock: 'unknown', factor: 538 / 528, walk: 14, dx: -100, dy: -108, side: 'r', photo: 'stores/don-quijote.jpg', q: 'Don Quijote Shibuya' },
+  { id: 'mk', name: 'Matsumoto Kiyoshi', jp: 'マツモトキヨシ', stock: 'in', factor: 1, walk: 5, dx: 42, dy: 29, side: 'r', photo: 'stores/front-mk.jpg', credit: 'Sendai store · 七厩拓, CC BY-SA 4.0', q: 'Matsumoto Kiyoshi Shibuya', area: 'Shibuya', logo: 'stores/logos/mk.png' },
+  { id: '711', name: '7-Eleven', jp: 'セブン-イレブン', stock: 'low', factor: 715 / 528, walk: 1, dx: -14, dy: -14, side: 'l', photo: 'stores/front-711.jpg', credit: 'Katsushika store · LERK, CC BY-SA 4.0', q: '7-Eleven Shibuya', area: 'Shibuya', logo: 'stores/logos/711.png' },
+  { id: 'daikoku', name: 'Daikoku Drug', jp: 'ダイコクドラッグ', stock: 'out', factor: 548 / 528, walk: 10, dx: 71, dy: -71, side: 'r', photo: 'stores/front-daikoku.jpg', credit: 'Osaka Semba store · Tokumeigakarinoaoshima, CC0', q: 'Daikoku Drug Shibuya', area: 'Shibuya', logo: 'stores/logos/daikoku.png' },
+  { id: 'loft', name: 'Loft', jp: 'ロフト', stock: 'in', factor: 660 / 528, walk: 12, dx: -100, dy: 70, side: 'l', photo: 'stores/front-loft.jpg', credit: 'Shibuya store · Rs1421, CC BY-SA 3.0', photoPos: '50% 12%', q: 'Shibuya Loft', area: 'Shibuya', logo: 'stores/logos/loft.png' },
+  { id: 'donki', name: 'Don Quijote', jp: 'ドン・キホーテ', stock: 'unknown', factor: 538 / 528, walk: 14, dx: -100, dy: -108, side: 'r', photo: 'stores/front-donki.jpg', credit: 'Shibuya store · WhisperToMe, CC0', photoPos: '50% 58%', q: 'Don Quijote Shibuya', area: 'Shibuya', logo: 'stores/logos/donki.png' },
+];
+
+// Home · Coupons. ILLUSTRATIVE sample offers for the prototype, not real promotions. They run to the end of the current month.
+export const COUPONS = [
+  { id: 'mk-senka', store: 'mk', product: 'senka-perfect-whip', off: '¥100 off', what: 'Senka Perfect Whip', code: 'PK-MK-0128' },
+  { id: 'loft-skin', store: 'loft', off: '10% off', what: 'Skincare over ¥3,000', code: 'PK-LF-3310' },
+  { id: 'donki-10k', store: 'donki', off: '¥500 off', what: 'Any purchase over ¥10,000', min: 10000, code: 'PK-DQ-5000' },
+  { id: '711-pocari', store: '711', product: 'pocari-sweat', off: '¥30 off', what: 'Pocari Sweat 500 mL', code: 'PK-SE-0030' },
+  { id: 'mk-melano', store: 'mk', product: 'melano-cc', off: '¥100 off', what: 'Melano CC Essence', code: 'PK-MK-0958' },
+  { id: 'daikoku-biore', store: 'daikoku', product: 'biore-uv-aqua-rich', off: '¥150 off', what: 'Biore UV Aqua Rich', code: 'PK-DK-0150' },
+  { id: 'loft-anessa', store: 'loft', product: 'anessa-perfect-uv-milk', off: '¥300 off', what: 'Anessa Perfect UV Milk', code: 'PK-LF-0300' },
+  { id: 'donki-banana', store: 'donki', product: 'tokyo-banana', off: '5% off', what: 'Tokyo Banana gift boxes', code: 'PK-DQ-0505' },
+  { id: '711-matcha', store: '711', product: 'tsujiri-matcha-milk', off: '¥50 off', what: 'Tsujiri Matcha Milk', code: 'PK-SE-0050' },
 ];
 
 // Ask staff (P6/P7): English with the Japanese staff see.
@@ -247,3 +290,5 @@ export const SHOTS = {
   'anessa-perfect-uv-milk': set('anessa-perfect-uv-milk', ['The bottle', '60 mL'], ['Texture', 'A fluid milk'], ['At the pool', 'Waterproof, and gets stronger with sweat and water']),
   'skin-aqua-tone-up': set('skin-aqua-tone-up', ['The tube', '80 g'], ['Texture', 'A lavender-tinted gel that brightens tone'], ['As a base', 'Works under makeup']),
 };
+// Never a label photo: More photos show the product, how it's used and how it looks, not its packaging text.
+export const SHOT_NOTES = {}; // the line under More photos, where it differs from the AI-scene default

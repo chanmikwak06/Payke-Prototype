@@ -1,11 +1,11 @@
 // 06 · Saved (Figma 619:24048): V1 Saved (grouped by your categories), V3 Recent (by day), V0 Nothing saved yet.
 import { html, useState, dayLabel, clock } from '../lib.js';
 import { useApp } from '../store.js';
-import { Screen, TopBar, Pills, ProductRow, Button, AskBar, Icon, Label, Thumb } from '../components.js';
+import { Screen, TopBar, Pills, ProductRow, AskBar, Icon, Label, Thumb } from '../components.js';
 import { byId, CATEGORIES } from '../data/products.js';
 
-export function Saved() {
-  const app = useApp(); const [tab, setTab] = useState('saved');
+export function Saved({ params }) {
+  const app = useApp(); const [tab, setTab] = useState(params?.tab || 'saved');
   const items = app.saved.map(byId).filter(Boolean);
   const open = id => { app.addRecent(id, 'Opened from Saved'); app.push('product', { id }); };
   const order = [...app.profile.interests, ...CATEGORIES.map(c => c.id)].filter((v, i, a) => a.indexOf(v) === i);
@@ -16,7 +16,7 @@ export function Saved() {
     <${TopBar} fade />
     <div class="body">
       <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 44 }}>
-        <h1 class="t-title">Saved</h1>${tab === 'saved' && items.length > 0 && html`<${Button} sm style=${{ font: '500 16px/22px var(--sans)' }} onClick=${() => app.push('staff-show', { id: items[0].id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}>`}</div>
+        <h1 class="t-title">Saved</h1></div>
       ${(items.length > 0 || app.recent.length > 0) && html`<div style=${{ marginTop: 12 }}><${Pills} items=${[{ id: 'saved', label: 'Saved' }, { id: 'recent', label: 'Recent' }]} value=${tab} onChange=${setTab} /></div>`}
       <div key=${tab} class="fade-up" style=${{ paddingTop: 16 }}>
       ${tab === 'saved' && (items.length ? groups.map(([c, ps]) => html`<div key=${c.id}><p class="sources" style=${{ margin: '12px 0 4px' }}>${c.label} · ${ps.length}</p>
@@ -29,6 +29,6 @@ export function Saved() {
       </div>
     </div>
     <div class="bottom-fade"></div>
-    <${AskBar} placeholder=${items.length ? 'Ask about your list' : 'Ask Payke anything'} onAsk=${q => app.push('results', { q })} />
+    <${AskBar} placeholder=${items.length ? 'Ask about your list' : 'Ask Payke anything'} onAsk=${q => app.push('results', { q, focus: items.length ? items.map(p => p.id) : undefined })} />
   </${Screen}>`;
 }

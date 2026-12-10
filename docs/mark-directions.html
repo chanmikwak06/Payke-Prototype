@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Payke AI mark · directions</title>
+<style>
+  :root { --ink: #1a1a1a; --muted: #767676; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f4f4; color: var(--ink); font: 400 15px/22px -apple-system, "Inter", system-ui, sans-serif; }
+  header { max-width: 1180px; margin: 0 auto; padding: 40px 24px 8px; display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; }
+  h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.01em; }
+  header p { margin: 6px 0 0; color: var(--muted); max-width: 640px; }
+  .toggle { display: flex; gap: 4px; background: #e8e8e8; border-radius: 22px; padding: 4px; }
+  .toggle button { border: 0; background: none; font: 500 14px/20px inherit; font-family: inherit; padding: 8px 16px; border-radius: 18px; cursor: pointer; color: var(--ink); }
+  .toggle button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .card { background: #fff; border-radius: 28px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 300px; }
+  .txt { padding: 4px 24px 24px; }
+  .n { font: 500 12px/16px ui-monospace, "SF Mono", monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  h2 { margin: 4px 0 6px; font-size: 19px; line-height: 26px; font-weight: 600; }
+  .txt p { margin: 0; color: #444; font-size: 14px; line-height: 21px; }
+  .chosen { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #1a1a1a; color: #fff; font: 500 11px/16px ui-monospace, "SF Mono", monospace; letter-spacing: .04em; text-transform: uppercase; vertical-align: 3px; }
+  .swatches { display: flex; gap: 6px; margin-top: 14px; }
+  .swatches i { flex: 1; height: 8px; border-radius: 4px; }
+  .round { max-width: 1180px; margin: 0 auto; padding: 28px 24px 0; font: 500 12px/16px ui-monospace, "SF Mono", monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Payke AI mark · directions</h1>
+    <p>Each feature colour is its own gradient, deep to bright like the green light streaks (blue Scan, yellow Understand, green Compare, red Saved). The lines are thin flowing strands like the red hair study. All five use the real Ink strokes.</p>
+  </div>
+  <div class="toggle" role="group" aria-label="State">
+    <button aria-pressed="true" data-speed="1">Idle</button>
+    <button aria-pressed="false" data-speed="3.2">Thinking</button>
+  </div>
+</header>
+<h3 class="round">Round 6 · Inside the mark, more dynamic · Thinking = Viewfinder</h3>
+<main id="grid6"></main>
+<h3 class="round">Round 5 · Features inside the mark · Thinking = Viewfinder</h3>
+<main id="grid5"></main>
+<h3 class="round">Round 4 · Features, clearer, with your icons · Thinking = Viewfinder</h3>
+<main id="grid4"></main>
+<h3 class="round">Round 3 · Payke's own: scan, brackets, features</h3>
+<main id="grid3"></main>
+<h3 class="round">Round 2 · Breath, one line per colour</h3>
+<main id="grid2"></main>
+<h3 class="round">Round 1</h3>
+<main id="grid"></main>
+<footer>Design exploration only: the app still uses the current mark until you pick one.</footer>
+
+<script type="module">
+// Feature colours as gradients, tail (deep) → body (brand) → head (bright), like light streaks.
+const RAMPS = [
+  ['#04223F', '#0C71B7', '#8FDcFF'], // blue · Scan
+  ['#6B4A00', '#F2CE47', '#FFF6C2'], // yellow · Understand
+  ['#0A2E14', '#297B3D', '#C4F57A'], // green · Compare
+  ['#4A0611', '#CD2038', '#FF9A9A'], // red · Saved
+];
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const STEPS = 24;
+const RAMP = RAMPS.map(r => Array.from({ length: STEPS }, (_, j) => {
+  const s = j / (STEPS - 1), [a, b] = s < 0.55 ? [r[0], r[1]] : [r[1], r[2]], u = s < 0.55 ? s / 0.55 : (s - 0.55) / 0.45;
+  const A = hex(a), B = hex(b); return `rgb(${A.map((v, n) => Math.round(v + (B[n] - v) * u)).join(',')})`;
+}));
+const rnd = (i, k, n = 0) => { const x = Math.sin(i * 91.3 + k * 17.7 + n * 3.1) * 43758.5453; return x - Math.floor(x); };
+const ease = s => s * s * (3 - 2 * s);
+const TAU = Math.PI * 2;
+
+// A strand: points {x, y, z} (z > 0 in front of the strokes), drawn as a hairline whose colour runs along the ramp.
+function drawStrands(ctx, strands, front) {
+  ctx.lineCap = 'butt';
+  for (const st of strands) {
+    const p = st.pts, n = p.length - 1;
+    const from = st.from ?? 0, to = st.to ?? 1;
+    for (let j = 1; j <= n; j++) {
+      const s = j / n; if (s < from || s > to) continue;
+      if ((p[j].z > 0) !== front) continue;
+      const u = (s - from) / (to - from || 1);                // position inside the visible part
+      const fade = Math.pow(Math.sin(Math.PI * Math.min(1, u)), 0.7);
+      const q = p[j], ramp = RAMP[q.c ?? st.c], w = st.w * (st.even ? 1 : st.solid ? 0.08 + 0.92 * fade : 0.35 + 0.65 * fade) * (q.w ?? 1); // solid: tapers by width, no see-through joins
+      const col = ramp[Math.max(0, Math.min(STEPS - 1, Math.floor((u + (q.b ?? 0)) * STEPS)))];
+      if (st.glow) { ctx.globalAlpha = 0.10 * fade * st.a; ctx.strokeStyle = col; ctx.lineWidth = w * 5; ctx.beginPath(); ctx.moveTo(p[j - 1].x, p[j - 1].y); ctx.lineTo(p[j].x, p[j].y); ctx.stroke(); }
+      ctx.lineCap = st.solid && !st.even ? 'round' : st.even ? 'square' : 'butt'; ctx.globalAlpha = st.solid ? st.a : fade * st.a; ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(p[j - 1].x, p[j - 1].y); ctx.lineTo(p[j].x, p[j].y); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+
+// ---------- the five directions: each returns its strands for time t ----------
+const DIRS = [
+  { name: 'Wind', note: 'Strands wrap the mark once, then stream off to the right like hair in wind. Flat gradients, no glow. Calm and editorial.',
+    cx: -55, glow: false,
+    strands(t) { const out = [];
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 7; k++) { const pts = [], N = 70;
+        for (let j = 0; j <= N; j++) { const s = j / N;
+          const th = i * TAU / 4 + k * 0.07 + t * 0.45 + 4.2 * s;
+          const r = 60 + 7 * Math.sin(k * 1.7 + t * 0.8) + 5 * Math.sin(3 * th + t + k);
+          let [ox, oy] = rot(r * Math.cos(th), r * 0.6 * Math.sin(th), -0.35);
+          const peel = ease(Math.max(0, Math.min(1, (s - 0.5) / 0.5)));
+          const sx = 40 + 200 * peel, sy = -55 + i * 14 + (k - 3) * 2.6 + 10 * Math.sin(5 * s + t * 1.4 + k * 0.6) - 30 * peel * peel;
+          pts.push({ x: ox + (sx - ox) * peel, y: oy + (sy - oy) * peel, z: peel > 0.4 ? 1 : Math.sin(th) });
+        }
+        out.push({ c: i, pts, w: 1.6, a: 0.9 });
+      } return out; } },
+
+  { name: 'Tangle', note: 'Many fine loops tangled around the mark, like the red head study, with a soft light. Most expressive; busiest at small sizes.',
+    cx: 0, glow: true,
+    strands(t) { const out = [];
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 9; k++) { const pts = [], N = 90;
+        const tilt = rnd(i, k) * Math.PI, flat = 0.4 + 0.35 * rnd(i, k, 1), sp = 0.3 + 0.25 * rnd(i, k, 2);
+        for (let j = 0; j <= N; j++) { const s = j / N;
+          const th = i * 1.3 + k * 0.7 + t * sp + TAU * 1.1 * s;
+          const r = 56 + 13 * Math.sin(2 * th + t * 0.7 + k) + 6 * Math.sin(5 * th - t * 1.1 + i);
+          const [x, y] = rot(r * Math.cos(th), r * flat * Math.sin(th), tilt);
+          pts.push({ x: x + 22 * s * s, y: y - 8 * s * s, z: Math.sin(th) });
+        }
+        out.push({ c: i, pts, w: 1.1, a: 0.85, glow: true });
+      } return out; } },
+
+  { name: 'Light speed', note: 'Streaks race in from the left in four colour lanes and bend into the mark, like the green tunnel. Feels fast and alive; strongest in Thinking.',
+    cx: 30, glow: true,
+    strands(t) { const out = [];
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 9; k++) { const pts = [], N = 60, row = i * 9 + k;
+        const y0 = -112 + row * 6.4;
+        for (let j = 0; j <= N; j++) { const u = j / N;
+          const bend = ease(Math.max(0, (u - 0.5) / 0.5));
+          pts.push({ x: -250 + 270 * u + 20 * bend, y: y0 * (1 - bend * 0.92), z: row % 2 ? 1 : -1 });
+        }
+        out.push({ c: i, pts, w: 0.6, a: 0.16 });                                    // the faint lane
+        const h = (t * (0.22 + 0.12 * rnd(i, k)) + rnd(i, k, 3)) % 1.4;              // a streak running along it
+        out.push({ c: i, pts, w: 1.8, a: 1, glow: true, from: Math.max(0, h - 0.35), to: Math.min(1, h) });
+      } return out; } },
+
+  { name: 'Four currents', note: 'Each feature flows in from its own corner and spirals into the mark: Payke AI is where Scan, Understand, Compare and Saved meet. Flat gradients.',
+    cx: 0, glow: false,
+    strands(t) { const out = [];
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) { const pts = [], N = 70;
+        const phi = i * TAU / 4 - 2.4 + t * 0.12;
+        for (let j = 0; j <= N; j++) { const s = j / N, e = ease(s);
+          const th = phi + 3.4 * s;
+          const r = 230 - 170 * e + (k - 2.5) * 3.2 + 5 * Math.sin(9 * s - t * 2.4 + k) * (1 - s);
+          pts.push({ x: r * Math.cos(th), y: r * 0.7 * Math.sin(th), z: s > 0.65 ? Math.sin(th) : 1 });
+        }
+        out.push({ c: i, pts, w: 1.5, a: 0.9 });
+      } return out; } },
+
+  { name: 'Breath', note: 'The current orbit, re-drawn as three hairlines per colour with the gradient. Smallest change, flat, cleanest at app-icon size.',
+    cx: 0, glow: false,
+    strands(t) { const out = []; const TILT = [-0.75, 0.55, -0.2, 0.95], FLAT = [1, 0.75, 1.25, 0.85];
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) { const pts = [], N = 60;
+        const head = t * 0.5 + i * Math.PI / 2, tilt = TILT[i] + 0.18 * Math.sin(t * 0.13 + i * 2.1);
+        for (let j = 0; j <= N; j++) { const s = j / N, th = head - 2.3 * (1 - s);
+          const wob = 9 * Math.sin(3 * th + t * 0.9 + i * 1.7) + 5 * Math.sin(5 * th - t * 0.7 + i);
+          const lane = (k - 1) * 3.2;
+          const [x, y] = rot((66 + lane + wob) * Math.cos(th), (40 * FLAT[i] + lane * 0.6 + wob * 0.5) * Math.sin(th), tilt);
+          pts.push({ x, y, z: Math.sin(th) });
+        }
+        out.push({ c: i, pts, w: 1.5, a: 0.95 });
+      } return out; } },
+];
+
+
+// ---------- Round 2: Breath with one line per colour, more alive ----------
+const TILT = [-0.75, 0.55, -0.2, 0.95], FLAT = [1, 0.75, 1.25, 0.85];
+// One point of colour i's orbit at angle th (the Breath geometry); extra wobble and radius come from each direction.
+function orbit(i, th, t, { wob = 1, dr = 0, flat = FLAT[i] } = {}) {
+  const tilt = TILT[i] + 0.18 * Math.sin(t * 0.13 + i * 2.1);
+  const w = wob * (9 * Math.sin(3 * th + t * 0.9 + i * 1.7) + 5 * Math.sin(5 * th - t * 0.7 + i));
+  const [x, y] = rot((66 + dr + w) * Math.cos(th), (40 * flat + dr * 0.6 + w * 0.5) * Math.sin(th), tilt);
+  return { x, y, z: Math.sin(th) };
+}
+const line = (i, n, f) => Array.from({ length: n + 1 }, (_, j) => f(j / n));
+const frac = x => x - Math.floor(x);
+
+const ROUND2 = [
+  { name: 'Pulse', note: 'Each line breathes thicker and thinner on its own rhythm, and a bright spark runs along it, like a signal being read. Flat.',
+    strands(t) { return [0, 1, 2, 3].map(i => { const head = t * 0.5 + i * Math.PI / 2, breathe = 1 + 0.45 * Math.sin(t * 1.6 + i * 1.9), spark = frac(t * 0.45 + i * 0.25);
+      return { c: i, solid: true, w: 3.2 * breathe, a: 1, pts: line(i, 70, s => { const d = Math.exp(-(((s - spark) / 0.06) ** 2));
+        return { ...orbit(i, head - 2.6 * (1 - s), t), w: 1 + 0.9 * d, b: 0.5 * d }; }) }; }); } },
+
+  { name: 'Comet', note: 'Each line is a comet: a bright, thick head and a long deep tail. They speed up and slow down, chase and overtake each other.',
+    strands(t) { return [0, 1, 2, 3].map(i => { const head = t * 0.55 + i * Math.PI / 2 + 0.9 * Math.sin(t * 0.6 + i * 1.3);
+      return { c: i, solid: true, w: 4.2, a: 1, pts: line(i, 80, s => ({ ...orbit(i, head - 3.4 * (1 - s), t, { wob: 0.7 }), w: 0.25 + 1.2 * s ** 2.2, b: 0.15 * s })) }; }); } },
+
+  { name: 'Braid', note: 'The four lines share one orbit and braid around each other in 3D, crossing in front of and behind the mark. Nearer means thicker.',
+    strands(t) { return [0, 1, 2, 3].map(i => { const head = t * 0.6;
+      return { c: i, solid: true, w: 3.2, a: 1, pts: line(i, 110, s => { const th = head - 5.2 * (1 - s), ph = th * 2 + i * Math.PI / 2 + t * 0.8;
+        const tilt = -0.35, r = 64 + 9 * Math.sin(ph), [x, y] = rot(r * Math.cos(th), (38 + 7 * Math.cos(ph)) * Math.sin(th), tilt);
+        const z = Math.sin(th) + 0.35 * Math.cos(ph); return { x, y, z, w: 0.7 + 0.45 * z }; }) }; }); } },
+
+  { name: 'Signal', note: 'A fine waveform ripples along each line, swelling and settling like a voice being heard. Thinking turns it into fast chatter.',
+    strands(t) { return [0, 1, 2, 3].map(i => { const head = t * 0.5 + i * Math.PI / 2, env = 2 + 6 * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.6));
+      return { c: i, solid: true, w: 2.4, a: 1, pts: line(i, 140, s => { const th = head - 2.8 * (1 - s), ripple = env * Math.sin(16 * th - t * 7 + i) * Math.sin(Math.PI * s);
+        return orbit(i, th, t, { wob: 0.6, dr: ripple }); }) }; }); } },
+
+  { name: 'Morph', note: 'Each orbit slowly changes shape, oval to figure-eight and back, leaving soft echoes behind it. The most "thinking" of the five.',
+    strands(t) { const out = [];
+      for (let i = 0; i < 4; i++) for (const [lag, a] of [[0.5, 0.12], [0.25, 0.28], [0, 1]]) { const tt = t - lag, head = tt * 0.5 + i * Math.PI / 2, m = 0.5 + 0.5 * Math.sin(tt * 0.5 + i * 1.4);
+        out.push({ c: i, solid: a === 1, w: a === 1 ? 3 : 1.6, a, pts: line(i, 80, s => { const th = head - 2.6 * (1 - s), p = orbit(i, th, tt, { wob: 0.5 });
+          const tilt = TILT[i], [ex, ey] = rot(70 * Math.cos(th), 46 * Math.sin(th) * Math.cos(th) * 1.6, tilt); // figure-eight
+          return { x: p.x + (ex - p.x) * m, y: p.y + (ey - p.y) * m, z: p.z }; }) }); }
+      return out; } },
+];
+
+
+// ---------- Round 3: from what Payke is. One thick line per colour (the width of Breath's three hairlines together). ----------
+const RD = 54;                     // the mark is a diamond: corners 54 px out (measured from the Ink paths)
+const LINE = 6.5;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+// rounded diamond (a rounded square turned 45°): the camera frame the two chevrons imply
+const diamond = (th, a) => { const c = Math.cos(th), s = Math.sin(th);
+  return rot(a * Math.sign(c) * Math.abs(c) ** 0.55, a * Math.sign(s) * Math.abs(s) ** 0.55, Math.PI / 4); };
+function resample(raw, n) { // a closed outline → n points spaced evenly along it
+  const pts = [...raw, raw[0]], d = [0]; for (let j = 1; j < pts.length; j++) d.push(d[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+  const out = []; let k = 0; for (let j = 0; j < n; j++) { const L = d.at(-1) * j / n; while (d[k + 1] < L) k++;
+    const u = (L - d[k]) / (d[k + 1] - d[k] || 1); out.push([pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u]); } return out; }
+const ring = (n, f) => Array.from({ length: n }, (_, j) => f((j / n) * TAU));
+// The four feature icons, drawn big around the mark, in colour order (blue, yellow, green, red)
+const GLYPHS = [
+  ring(240, th => { const c = Math.cos(th), s = Math.sin(th); return [86 * Math.sign(c) * Math.abs(c) ** 0.3, 86 * Math.sign(s) * Math.abs(s) ** 0.3]; }),   // Scan: the camera frame
+  [...ring(200, th => th < TAU * 0.93 ? [72 * Math.cos(th + 2.3), -6 + 68 * Math.sin(th + 2.3)] : null).filter(Boolean), [-62, 84]],                         // Understand: a speech bubble
+  ring(240, th => { const d = 1 + Math.sin(th) ** 2; return [104 * Math.cos(th) / d, 104 * Math.sin(th) * Math.cos(th) / d * 1.5]; }),                       // Compare: two sides, one loop
+  [[-50, -78], [50, -78], [50, 80], [0, 46], [-50, 80]],                                                                                                  // Saved: the bookmark
+].map(g => resample(g, 160));
+
+const ROUND3 = [
+  { name: 'Breath · one line', note: 'Direction 5 with each colour as one thick line, the width of its three hairlines together. The calm baseline for the ideas below.',
+    strands(t) { return [0, 1, 2, 3].map(i => { const head = t * 0.5 + i * Math.PI / 2;
+      return { c: i, solid: true, w: LINE, a: 1, pts: line(i, 70, s => orbit(i, head - 2.3 * (1 - s), t)) }; }); } },
+
+  { name: 'Scan', note: 'The mark is a scanner. Four colour beams sweep up and down inside the diamond, like the laser reading a barcode, passing behind and in front of the chevrons. Thinking makes them sweep fast.',
+    strands(t) { return [0, 1, 2, 3].map(i => { const ph = t * 1.1 + i * Math.PI / 2, y = RD * 0.82 * Math.sin(ph), hw = RD - Math.abs(y) + 16;
+      return { c: i, solid: true, w: LINE, a: 1, pts: line(i, 30, s => { const x = -hw + 2 * hw * s; return { x, y: y + 3 * Math.sin(x * 0.06 + t * 2 + i), z: Math.cos(ph) }; }) }; }); } },
+
+  { name: 'Barcode', note: 'The colour lines stand inside the chevrons as a barcode, the one the logo scans in onboarding. They slide and change width while Payke reads; Thinking shuffles them like decoding.',
+    strands(t) { return [0, 1, 2, 3].map(i => { const x = (i - 1.5) * 15 + 7 * Math.sin(t * 0.8 + i * 2.1), hh = (RD - Math.abs(x)) * 0.72, wide = 0.55 + 0.9 * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.7));
+      return { c: i, solid: true, even: true, w: LINE * wide * 1.1, a: 1, pts: line(i, 24, s => ({ x, y: hh - 2 * hh * s, z: -1 })) }; }); } },
+
+  { name: 'Viewfinder', chosen: 'Thinking', note: 'The chevrons are two corners of a camera frame. The colour lines finish the frame around them and chase each other round it, so Payke AI always looks like it is looking.',
+    strands(t) { return [0, 1, 2, 3].map(i => { const head = t * 0.7 + i * Math.PI / 2, len = 0.9 + 0.35 * Math.sin(t * 1.2 + i);
+      return { c: i, solid: true, w: LINE, a: 1, pts: line(i, 50, s => { const [x, y] = diamond(head - len * (1 - s), 64); return { x, y, z: 1 }; }) }; }); } },
+
+  { name: 'Features', note: 'One line draws each feature around the mark in turn: the camera frame (Scan), a speech bubble (Understand), two sides of one loop (Compare), the bookmark (Saved). Payke AI is all four.',
+    strands(t) { const ph = t / 2.6, k = Math.floor(ph) % 4, f = ph - Math.floor(ph), m = ease(clamp01((f - 0.55) / 0.45));
+      const A = GLYPHS[k], B = GLYPHS[(k + 1) % 4], N = A.length, off = Math.floor(frac(t * 0.12) * N);
+      const c = m < 0.5 ? k : (k + 1) % 4;
+      return [{ c, solid: true, w: LINE, a: 1, pts: line(0, N - 10, s => { const j = (off + Math.round(s * (N - 10))) % N;
+        return { x: A[j][0] + (B[j][0] - A[j][0]) * m, y: A[j][1] + (B[j][1] - A[j][1]) * m, z: -1 }; }) }]; } },
+
+  { name: 'Brackets', note: 'The chevrons are Payke’s < > brackets. They open a little, and the four colour lines run between them as one wave: what is on the pack going in, what you understand coming out.',
+    part: t => 9 + 5 * Math.sin(t * 1.4),
+    strands(t) { return [0, 1, 2, 3].map(i => { const span = 44;
+      return { c: i, solid: true, w: LINE * 0.8, a: 1, pts: line(i, 60, s => { const x = -span + 2 * span * s, env = Math.sin(Math.PI * s);
+        return { x, y: (i - 1.5) * 4.5 * env + env * 9 * Math.sin(s * 9 - t * 4 + i * 0.8), z: 1 }; }) }; }); } },
+];
+
+
+// ---------- Round 4: Features, each one clear, with the app's own icons. Thinking (the toggle) turns into the Viewfinder. ----------
+// Icon order = colour order: Scan (blue), Understand (yellow, the "i" icon until there is an Understand icon), Compare (green), Saved (red).
+const ICON = Object.fromEntries(Object.entries({"scan": ["M11 18.62C11.48 18.62 11.88 19.02 11.88 19.5C11.88 19.98 11.48 20.38 11 20.38H4.499C4.02 20.38 3.62 19.98 3.62 19.5V13C3.62 12.52 4.02 12.12 4.499 12.12C4.979 12.12 5.379 12.52 5.379 13L5.529 14L5.85 16.109C6.03 17.149 6.85 17.969 7.889 18.149L10 18.47L11 18.62ZM13 5.379C12.52 5.379 12.12 4.979 12.12 4.499C12.12 4.02 12.52 3.62 13 3.62H19.5C19.98 3.62 20.38 4.02 20.38 4.499V11C20.38 11.48 19.98 11.88 19.5 11.88C19.02 11.88 18.62 11.48 18.62 11L18.47 10L18.149 7.889C17.969 6.85 17.149 6.03 16.109 5.85L13 5.379Z"], "understand": ["M21.88 12C21.88 17.449 17.449 21.88 12 21.88C6.55 21.88 2.12 17.449 2.12 12C2.12 6.55 6.55 2.12 12 2.12C17.449 2.12 21.88 6.55 21.88 12ZM20.12 12C20.12 7.51 16.489 3.879 12 3.879C7.51 3.879 3.879 7.51 3.879 12C3.879 16.489 7.51 20.12 12 20.12C16.489 20.12 20.12 16.489 20.12 12ZM10.97 11C10.97 10.43 11.43 9.969 12 9.969C12.57 9.969 13.029 10.43 13.029 11V16.75C13.029 17.32 12.57 17.779 12 17.779C11.43 17.779 10.97 17.32 10.97 16.75V11ZM13.199 7.6C13.199 8.25999 12.66 8.799 12 8.799C11.34 8.799 10.8 8.25999 10.8 7.6C10.8 6.939 11.34 6.4 12 6.4C12.66 6.4 13.199 6.939 13.199 7.6Z"], "compare": ["M6.88058 11.3806C7.22215 11.0391 7.77712 11.0394 8.11886 11.3806C8.46057 11.7224 8.46057 12.2772 8.11886 12.6189L6.55148 14.1863L6.4714 14.2879L6.41769 14.4051L6.3923 14.532L6.39718 14.6609L6.43234 14.7859L6.49582 14.8982L6.58371 14.9929L6.69113 15.0652L6.81222 15.1101L6.94015 15.1248H20.5007C20.9836 15.125 21.3755 15.5169 21.3757 15.9998C21.3757 16.4829 20.9837 16.8745 20.5007 16.8748H6.94015L6.81222 16.8904L6.69113 16.9353L6.58371 17.0066L6.49582 17.1023L6.43234 17.2146L6.39718 17.3396L6.3923 17.4685L6.41769 17.5955L6.4714 17.7127L6.54757 17.8094L8.11886 19.3806C8.46057 19.7224 8.46057 20.2772 8.11886 20.6189C7.77715 20.9606 7.22229 20.9606 6.88058 20.6189L2.88058 16.6189C2.5393 16.2772 2.53901 15.7222 2.88058 15.3806L6.88058 11.3806Z", "M15.8806 3.38064C16.2221 3.03908 16.7771 3.03936 17.1189 3.38064L21.1189 7.38064C21.4606 7.72235 21.4606 8.27722 21.1189 8.61892L17.1189 12.6189C16.7772 12.9606 16.2223 12.9606 15.8806 12.6189C15.5393 12.2772 15.539 11.7222 15.8806 11.3806L17.4558 9.80447L17.529 9.71267L17.5827 9.59549L17.6081 9.46853L17.6032 9.33963L17.5681 9.21463L17.5046 9.10232L17.4177 9.00662L17.3093 8.93533L17.1882 8.89041L17.0603 8.87478H3.5007C3.01745 8.87478 2.6257 8.48303 2.6257 7.99978C2.62593 7.51673 3.01759 7.12478 3.5007 7.12478H17.0603L17.1882 7.11014L17.3093 7.06521L17.4177 6.99295L17.5046 6.89822L17.5681 6.78592L17.6032 6.66092L17.6081 6.53201L17.5827 6.40506L17.529 6.28787L17.4519 6.19021L15.8806 4.61892C15.5393 4.27718 15.539 3.72221 15.8806 3.38064Z"], "saved": ["M6.62 21.12C6.46 21.279 6.239 21.38 5.999 21.38C5.52 21.38 5.12 20.979 5.12 20.499V3.499C5.12 3.02 5.52 2.62 5.999 2.62H18C18.48 2.62 18.88 3.02 18.88 3.499V20.499C18.88 20.979 18.48 21.38 18 21.38C17.76 21.38 17.54 21.279 17.38 21.12L15.26 18.999L13.5 17.239L13.409 17.149C13.049 16.789 12.55 16.569 12 16.569C11.45 16.569 10.949 16.789 10.589 17.149L10.5 17.239L8.739 18.999L6.62 21.12ZM8.879 4.379C7.769 4.379 6.879 5.269 6.879 6.379V15.989C6.879 16.539 7.319 16.979 7.87 16.979C8.14 16.979 8.39 16.869 8.57 16.689L9.259 16L11.38 13.88C11.54 13.72 11.76 13.62 12 13.62C12.24 13.62 12.46 13.72 12.62 13.88L14.739 16L15.43 16.689C15.61 16.869 15.86 16.979 16.13 16.979C16.68 16.979 17.12 16.539 17.12 15.989V6.379C17.12 5.269 16.23 4.379 15.12 4.379H8.879Z"]}).map(([k, ds]) => [k, ds.map(d => new Path2D(d))]));
+const FEATURES = [['scan', 'Scan'], ['understand', 'Understand'], ['compare', 'Compare'], ['saved', 'Saved']];
+function drawIcon(ctx, ic) {
+  if (ic.a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = ic.a;
+  if (ic.clipY != null) { ctx.beginPath(); ctx.rect(-500, -500, 1000, ic.clipY + 500); ctx.clip(); }
+  if (ic.inside) insideClip(ctx);
+  ctx.translate(ic.x, ic.y); ctx.rotate(ic.rot || 0); ctx.scale((ic.size / 24) * (ic.sx ?? 1), (ic.size / 24) * (ic.sy ?? 1)); ctx.translate(-12, -12);
+  const g = ctx.createLinearGradient(3, 3, 21, 21), r = RAMPS[ic.c]; g.addColorStop(0, r[1]); g.addColorStop(1, ic.c === 1 ? '#B8901A' : r[0]); // yellow only deepens to gold: brown would read as dirty
+  ctx.fillStyle = g; ICON[FEATURES[ic.c][0]].forEach(p => ctx.fill(p, 'evenodd'));
+  ctx.restore();
+}
+function drawLabel(ctx, lb) { // a colour dot and the feature name in ink (yellow text would not read on white)
+  if (lb.a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = lb.a; ctx.font = '500 11px ui-monospace, "SF Mono", monospace'; ctx.letterSpacing = '0.6px';
+  const text = FEATURES[lb.c][1].toUpperCase(), w = ctx.measureText(text).width + 12;
+  ctx.fillStyle = RAMPS[lb.c][1]; ctx.beginPath(); ctx.arc(lb.x - w / 2 + 3, lb.y - 4, 3, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1a1a1a'; ctx.fillText(text, lb.x - w / 2 + 12, lb.y); ctx.restore();
+}
+const turn = (t, len = 2.6) => { const ph = t / len, k = Math.floor(ph) % 4; return { k, f: ph - Math.floor(ph) }; }; // one feature at a time
+const pop = f => ease(clamp01(f / 0.18)) * (1 - ease(clamp01((f - 0.82) / 0.18)));                       // in, hold, out
+
+const ROUND4 = [
+  { name: 'Satellites', note: 'Each feature rides its own orbit: one thick colour line with its icon at the head, passing behind and in front of the chevrons. All four always visible.',
+    idle(t) { const strands = [], icons = [];
+      for (let i = 0; i < 4; i++) { const head = t * 0.45 + i * Math.PI / 2;
+        const pts = line(i, 60, s => orbit(i, head - 2.0 * (1 - s), t, { wob: 0.5, dr: 14 }));
+        strands.push({ c: i, solid: true, w: 4.5, a: 1, pts: pts.slice(0, -4) }); const h = pts.at(-1);
+        icons.push({ c: i, x: h.x, y: h.y, z: h.z, size: 34 + 4 * h.z, a: 1 }); }
+      return { strands, icons }; } },
+
+  { name: 'Spotlight', note: 'One feature at a time. Its line wraps the mark and its icon arrives at the end, named underneath: Scan, Understand, Compare, Saved. The clearest to read.',
+    idle(t) { const { k, f } = turn(t), a = pop(f), grow = ease(clamp01(f / 0.45)), head = t * 0.5 + k;
+      const pts = line(k, 70, s => orbit(k, head - 3.2 * grow * (1 - s), t, { wob: 0.6, dr: 10 })), h = pts.at(-1);
+      return { strands: [{ c: k, solid: true, w: LINE, a, pts: pts.slice(0, -5) }], icons: [{ c: k, x: h.x, y: h.y, z: 1, size: 34 * (0.6 + 0.4 * a), a }],
+        labels: [{ c: k, x: 0, y: 112, a }] }; } },
+
+  { name: 'Four corners', note: 'The icons sit around the mark like a compass, each plugged in by its colour line. A pulse runs from one feature at a time into Payke AI.',
+    idle(t) { const strands = [], icons = [], { k, f } = turn(t, 1.6);
+      [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], i) => {
+        const bob = 3 * Math.sin(t * 1.2 + i * 1.6), R = 104 + bob, on = i === k ? Math.sin(Math.PI * f) : 0;
+        icons.push({ c: i, x: dx * R, y: dy * R, z: 1, size: 28 + 6 * on, a: 0.75 + 0.25 * on });
+        strands.push({ c: i, solid: true, even: true, w: 3 + 4 * on, a: 0.5 + 0.5 * on, pts: line(i, 24, s => { const r = 86 - 26 * s + bob * (1 - s), side = 7 * Math.sin(Math.PI * s) * Math.sin(t * 1.5 + i);
+          return { x: dx * r - dy * side, y: dy * r + dx * side, z: 1, b: on * 0.4 * Math.exp(-(((s - f) / 0.15) ** 2)) }; }) });
+      }); return { strands, icons }; } },
+
+  { name: 'In the brackets', note: 'The chevrons open like < >, and a colour line scans down between them to reveal each feature icon inside, the way Payke scans a barcode. Very Payke.',
+    idle(t) { const { k, f } = turn(t), a = pop(f), y = -34 + 68 * ease(clamp01(f / 0.35)), sweep = f < 0.42;
+      return { part: 14,
+        strands: sweep ? [{ c: k, solid: true, w: LINE, a: 1, pts: line(k, 20, s => ({ x: -26 + 52 * s, y, z: 1 })) }] : [],
+        icons: [{ c: k, x: 0, y: 0, z: 1, size: 40, a, clipY: sweep ? y : null }] }; } },
+
+  { name: 'Carousel', note: 'The four icons ride a slow ring around the mark. The one at the front grows and comes into full colour with its line; the others wait behind.',
+    idle(t) { const strands = [], icons = [];
+      for (let i = 0; i < 4; i++) { const th = t * 0.35 + i * Math.PI / 2;
+        const at = th0 => { const [x, y] = rot(100 * Math.cos(th0), 40 * Math.sin(th0), -0.12); return { x, y: y + 26, z: Math.sin(th0) }; }; // front sits below the mark
+        const h = at(th), front = (h.z + 1) / 2;
+        strands.push({ c: i, solid: true, w: 2 + 3.5 * front, a: 0.35 + 0.65 * front, pts: line(i, 30, s => at(th - 0.22 - 1.0 * (1 - s))) });
+        icons.push({ c: i, x: h.x, y: h.y, z: h.z, size: 20 + 18 * front, a: 0.35 + 0.65 * front }); }
+      return { strands, icons }; } },
+];
+
+
+// ---------- Round 5: the features live inside the mark (no lines needed) ----------
+const INNER = 30;                                                     // icon size that fits inside the chevrons
+const insideClip = ctx => { ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(37, 0); ctx.lineTo(0, 37); ctx.lineTo(-37, 0); ctx.closePath(); ctx.clip(); };
+const DOT_C = ['#0C71B7', '#D4A915', '#297B3D', '#CD2038'];            // yellow a touch deeper so dots read on white
+const mixHex = (a, b, u) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, n) => Math.round(v + (B[n] - v) * u))})`; };
+// Each icon as 90 dots (sampled from its own shape), ordered round the centre so one icon can flow into the next.
+const DOTS = FEATURES.map(([key]) => {
+  const c = new OffscreenCanvas(96, 96), g = c.getContext('2d'); g.scale(4, 4); ICON[key].forEach(p => g.fill(p, 'evenodd'));
+  const px = g.getImageData(0, 0, 96, 96).data, pts = [];
+  for (let y = 1; y < 96; y += 3) for (let x = 1; x < 96; x += 3) if (px[(y * 96 + x) * 4 + 3] > 128) pts.push([x / 4 - 12, y / 4 - 12]);
+  pts.sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+  return Array.from({ length: 90 }, (_, j) => pts[Math.floor(j * pts.length / 90)]);
+});
+const spring = u => 1 - Math.exp(-5 * u) * Math.cos(11 * u);
+
+const ROUND5 = [
+  { name: 'Flip', note: 'The feature icon sits inside the mark and flips like a card to the next one: Scan, Understand, Compare, Saved. Simple and readable at any size.',
+    idle(t) { const { k, f } = turn(t, 2.2), sx = f < 0.12 ? ease(f / 0.12) : f > 0.88 ? ease((1 - f) / 0.12) : 1;
+      return { icons: [{ c: k, x: 0, y: 0, z: 1, size: INNER * (1 + 0.04 * Math.sin(t * 2)), sx: Math.max(0.02, sx), a: 1 }] }; } },
+
+  { name: 'Ticker', note: 'The icons roll up through the mark like a departure board, one after another, each pausing in the middle. Feels like Payke is flipping through what it can do.',
+    idle(t) { const { k, f } = turn(t, 2.2), p = ease(clamp01((f - 0.78) / 0.22));
+      return { icons: [{ c: k, x: 0, y: -56 * p, z: 1, size: INNER, a: 1, inside: true }, { c: (k + 1) % 4, x: 0, y: 56 * (1 - p), z: 1, size: INNER, a: 1, inside: true }] }; } },
+
+  { name: 'Particles', note: 'Each icon is made of tiny colour dots that swirl apart and gather into the next feature. The most "AI" of the five, but still your icons.',
+    idle(t) { const { k, f } = turn(t, 2.6), n = (k + 1) % 4, m = ease(clamp01((f - 0.6) / 0.4)), A = DOTS[k], B = DOTS[n];
+      const spin = Math.sin(Math.PI * m) * 0.9, spread = 1 + 0.3 * Math.sin(Math.PI * m), col = mixHex(DOT_C[k], DOT_C[n], m), sc = INNER / 24;
+      return { dots: A.map((a, j) => { const b = B[j], x0 = a[0] + (b[0] - a[0]) * m, y0 = a[1] + (b[1] - a[1]) * m, [x, y] = rot(x0 * spread, y0 * spread, spin);
+        return { x: x * sc + 0.5 * Math.sin(t * 3 + j), y: y * sc + 0.5 * Math.cos(t * 2.6 + j * 1.3), r: 1.45, col, a: 1 }; }) }; } },
+
+  { name: 'Seed', note: 'A single colour dot breathes in the middle of the mark and blooms into the feature icon, then folds back into a dot of the next colour. Calm, like it is waiting to help.',
+    idle(t) { const { k, f } = turn(t, 2.6), g = pop(f), n = f < 0.5 ? k : (k + 1) % 4;
+      return { icons: [{ c: k, x: 0, y: 0, z: 1, size: INNER * g * (1 + 0.05 * Math.sin(t * 2.2)), a: g }],
+        dots: [{ x: 0, y: 0, r: 4.5 * (1 - g) * (1 + 0.15 * Math.sin(t * 4)), col: DOT_C[n], a: 1 - g * 0.9 }] }; } },
+
+  { name: 'Spring', note: 'Each icon drops into the mark and lands with a little bounce; the chevrons flinch open as it lands, then it pops out for the next. The most playful.',
+    idle(t) { const { k, f } = turn(t, 2.2), u = clamp01(f / 0.45), hit = Math.exp(-(((u - 0.15) / 0.07) ** 2)), out = ease(clamp01((f - 0.84) / 0.16));
+      return { part: 4 * hit,
+        icons: [{ c: k, x: 0, y: -44 * (1 - spring(u)), z: 1, size: INNER * (1 + 0.35 * out), sx: 1 + 0.18 * hit, sy: 1 - 0.18 * hit, a: 1 - out, inside: true }] }; } },
+];
+
+
+// ---------- Round 6: inside the mark, more dynamic ----------
+const backOut = x => { const c1 = 2.2, c3 = c1 + 1; return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2; };   // overshoots, then settles
+const tw = s => (2 / Math.PI) * Math.asin(Math.sin(s));                                                  // triangle wave: bounce between walls
+const kick = (f, at, w = 0.06) => Math.exp(-(((f - at) / w) ** 2));
+
+const ROUND6 = [
+  { name: 'Cube', note: 'The four features sit on the faces of a little cube inside the mark. It snaps a quarter turn to the next feature with an overshoot, like a dial clicking into place.',
+    idle(t) { const { k, f } = turn(t, 1.8), A = (k + backOut(clamp01((f - 0.62) / 0.38))) * Math.PI / 2, out = [];
+      for (let j = 0; j < 4; j++) { const th = j * Math.PI / 2 - A, c = Math.cos(th); if (c <= 0.02) continue;
+        out.push({ c: j, x: Math.sin(th) * INNER * 0.55, y: 0, z: c, size: INNER, sx: c, a: 0.25 + 0.75 * c }); }
+      return { icons: out.sort((a, b) => a.z - b.z), inkScale: 1 + 0.025 * kick(f, 0.8, 0.07) }; } },
+
+  { name: 'Deck', note: 'The features are a deck of cards. The top card flicks away with a spin and the next one springs up to take its place, fast, like Payke dealing you the right tool.',
+    idle(t) { const { k, f } = turn(t, 1.6), p = clamp01((f - 0.7) / 0.3), fly = p ** 1.6, n = (k + 1) % 4, rise = backOut(p);
+      return { icons: [
+        { c: (k + 2) % 4, x: 0, y: 6, z: 1, size: INNER * 0.7, a: 0.18 * p, inside: true },
+        { c: n, x: 0, y: 4 * (1 - rise), z: 1, size: INNER * (0.78 + 0.22 * rise), a: 0.3 + 0.7 * p, inside: true },
+        { c: k, x: 58 * fly, y: -18 * fly, z: 1, size: INNER, rot: 1.6 * fly, a: 1 - fly, inside: true }] }; } },
+
+  { name: 'Burst', note: 'Each feature arrives with a burst: the icon pops in, sparks of its colour fly out behind the chevrons, a ring ripples outward and the mark kicks. The most energetic.',
+    idle(t) { const { k, f } = turn(t, 2.0), g = f < 0.88 ? backOut(clamp01(f / 0.22)) : 1 - ease((f - 0.88) / 0.12), sp = ease(clamp01(f / 0.45));
+      return { inkScale: 1 + 0.06 * kick(f, 0.05, 0.05),
+        rings: [{ r: 10 + 70 * sp, w: 3 * (1 - sp), col: DOT_C[k], a: 1 - sp }],
+        backDots: Array.from({ length: 16 }, (_, j) => { const a = j / 16 * TAU + k, r = 16 + 62 * sp * (0.7 + 0.3 * rnd(j, k));
+          return { x: Math.cos(a) * r, y: Math.sin(a) * r, r: 2.4 * (1 - sp), col: DOT_C[k], a: 1 - sp }; }),
+        icons: [{ c: k, x: 0, y: 0, z: 1, size: INNER * Math.max(0, g), a: 1 }] }; } },
+
+  { name: 'Pinball', note: 'All four features bounce around inside the mark like balls in a box, off the chevron walls. Every moment a different one swells to the front. Always moving.',
+    idle(t) { const L = 15, { k, f } = turn(t, 1.4), out = [];
+      for (let i = 0; i < 4; i++) { const su = t * (0.9 + 0.35 * i) + i * 1.7, sv = t * (1.25 - 0.2 * i) + i * 2.9, u = L * tw(su), v = L * tw(sv);
+        const wall = Math.max(kick(1 - Math.abs(tw(su)), 0, 0.08), kick(1 - Math.abs(tw(sv)), 0, 0.08)), on = i === k ? Math.sin(Math.PI * f) : 0;
+        out.push({ c: i, x: (u - v) * Math.SQRT1_2, y: (u + v) * Math.SQRT1_2, z: on, size: 18 + 8 * on, sx: 1 + 0.15 * wall, sy: 1 - 0.15 * wall, a: 0.6 + 0.4 * on }); }
+      return { icons: out.sort((a, b) => a.z - b.z) }; } },
+
+  { name: 'Implode', note: 'The icon is made of colour dots. It holds, then blasts apart and every dot springs back, one after another, into the next feature. The mark flinches as it blows.',
+    idle(t) { const { k, f } = turn(t, 2.2), n = (k + 1) % 4, A = DOTS[k], B = DOTS[n], sc = INNER / 24;
+      return { inkScale: 1 + 0.04 * kick(f, 0.6, 0.05),
+        dots: A.map((a, j) => { const ang = j * 2.4 + k, d = 14 + 10 * rnd(j, k), ex = a[0] + Math.cos(ang) * d, ey = a[1] + Math.sin(ang) * d;
+          let x, y, col = DOT_C[k];
+          if (f < 0.56) { x = a[0]; y = a[1]; }
+          else if (f < 0.66) { const e = 1 - (1 - (f - 0.56) / 0.1) ** 3; x = a[0] + (ex - a[0]) * e; y = a[1] + (ey - a[1]) * e; }
+          else { const u = clamp01((f - 0.66 - 0.12 * (j % 9) / 9) / 0.22), sp = spring(u); x = ex + (B[j][0] - ex) * sp; y = ey + (B[j][1] - ey) * sp; col = DOT_C[n]; }
+          return { x: x * sc + 0.4 * Math.sin(t * 5 + j), y: y * sc + 0.4 * Math.cos(t * 4 + j), r: 1.45, col, a: 1 }; }) }; } },
+];
+
+// ---------- page ----------
+// The two Ink strokes, copied from assets/ai/ink.svg so this page opens on its own.
+const ink = ['M39.1173 25.0502C37.9071 23.8399 35.9471 23.8399 34.7369 25.0502L8.3035 51.4685L6.87203 52.9001C3.70932 56.0592 3.70932 61.1856 6.87203 64.3481L8.3035 65.7796L54.6535 112.16C56.7034 114.213 60.0311 114.213 62.0848 112.16C64.0254 110.218 64.1456 107.112 62.3617 105.025L31.0645 68.4885C26.1293 62.7255 25.8558 54.3091 30.4125 48.2421L39.8742 35.6327C42.2915 32.4099 41.9729 27.9019 39.1248 25.054L39.1173 25.0502Z', 'M77.6026 92.0885C78.8131 93.2985 80.7728 93.2985 81.9832 92.0885L108.417 65.67L109.848 64.2385C113.011 61.0793 113.011 55.9529 109.848 52.7904L108.417 51.3589L62.0701 4.98263C60.0207 2.92912 56.693 2.92912 54.6393 4.98263C52.6983 6.92371 52.5784 10.0302 54.3623 12.1175L85.6594 48.6534C90.5948 54.4168 90.868 62.8332 86.3113 68.8998L76.8496 81.5096C74.4325 84.7322 74.751 89.2402 77.5988 92.0885H77.6026Z'].map(d => new Path2D(d));
+const views = [...ROUND6.map((d, n) => [d, n + 27, 'grid6']), ...ROUND5.map((d, n) => [d, n + 22, 'grid5']), ...ROUND4.map((d, n) => [d, n + 17, 'grid4']), ...ROUND3.map((d, n) => [d, n + 11, 'grid3']), ...ROUND2.map((d, n) => [d, n + 6, 'grid2']), ...DIRS.map((d, n) => [d, n + 1, 'grid'])].map(([d, num, where], n) => {
+  const grid = document.getElementById(where);
+  const card = document.createElement('section'); card.className = 'card';
+  card.innerHTML = `<canvas></canvas><div class="txt"><div class="n">Direction ${num}</div><h2>${d.name}${d.chosen ? `<span class="chosen">Chosen · ${d.chosen}</span>` : ''}</h2><p>${d.note}</p>
+    <div class="swatches">${RAMPS.map(r => `<i style="background:linear-gradient(90deg,${r.join(',')})"></i>`).join('')}</div></div>`;
+  grid.append(card); return { d, canvas: card.querySelector('canvas'), seed: n * 7 };
+});
+let speed = 1, shown = 1, t = 0, last = performance.now();
+document.querySelectorAll('.toggle button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.toggle button').forEach(x => x.setAttribute('aria-pressed', x === b)); speed = +b.dataset.speed; });
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  shown += (speed - shown) * (1 - Math.exp(-dt * 5));
+  if (!reduce) t += dt * shown;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  for (const v of views) {
+    const c = v.canvas, w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    ctx.translate(w / 2 + (v.d.cx || 0), h / 2);
+    if (v.d.idle) { drawRound4(ctx, v.d, t + v.seed); continue; }
+    const strands = v.d.strands(t + v.seed);
+    drawStrands(ctx, strands, false);
+    const part = v.d.part ? v.d.part(t + v.seed) : 0;
+    ink.forEach((p, n) => { ctx.save(); ctx.translate(-58.5 + (n ? part : -part), -58.5); ctx.fillStyle = '#1a1a1a'; ctx.fill(p); ctx.restore(); });
+    drawStrands(ctx, strands, true);
+  }
+}
+function drawRound4(ctx, d, tt) {
+  const b = clamp01((shown - 1) / 2.2), fade = (list, k) => (list || []).map(x => ({ ...x, a: x.a * k }));
+  const o = b < 0.999 ? d.idle(tt) : {}, st = fade(o.strands, 1 - b), ic = fade(o.icons, 1 - b);
+  const vf = b > 0.001 ? fade(ROUND3.find(x => x.chosen).strands(tt), b) : [];
+  drawStrands(ctx, st, false); ic.filter(x => x.z <= 0).forEach(x => drawIcon(ctx, x));
+  fade(o.rings, 1 - b).forEach(r => { ctx.globalAlpha = r.a; ctx.strokeStyle = r.col; ctx.lineWidth = r.w; ctx.beginPath(); ctx.arc(0, 0, r.r, 0, TAU); ctx.stroke(); });
+  fade(o.backDots, 1 - b).forEach(d => { ctx.globalAlpha = d.a; ctx.fillStyle = d.col; ctx.beginPath(); ctx.arc(d.x, d.y, Math.max(0, d.r), 0, TAU); ctx.fill(); }); ctx.globalAlpha = 1;
+  const part = (o.part || 0) * (1 - b), ks = 1 + ((o.inkScale || 1) - 1) * (1 - b);
+  ink.forEach((p, n) => { ctx.save(); ctx.scale(ks, ks); ctx.translate(-58.5 + (n ? part : -part), -58.5); ctx.fillStyle = '#1a1a1a'; ctx.fill(p); ctx.restore(); });
+  drawStrands(ctx, st, true); ic.filter(x => x.z > 0).forEach(x => drawIcon(ctx, x));
+  fade(o.labels, 1 - b).forEach(x => drawLabel(ctx, x));
+  fade(o.dots, 1 - b).forEach(d => { ctx.globalAlpha = d.a; ctx.fillStyle = d.col; ctx.beginPath(); ctx.arc(d.x, d.y, Math.max(0, d.r), 0, TAU); ctx.fill(); }); ctx.globalAlpha = 1;
+  drawStrands(ctx, vf, true);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // Route table: route id → screen component, with the Figma frame it implements.
 import { Language, Trip, Interests, Alerts, Priority, Ready } from './onboarding.js';
 import { Splash, Welcome } from './opening.js';
-import { Home } from './home.js';
+import { Home, HomeList } from './home.js';
 import { Results } from './search.js';
 import { Scan, ScanType, ScanUnknown } from './scan.js';
 import { Product, Where, Staff, StaffShow } from './product.js';
@@ -23,6 +23,7 @@ export const ROUTES = {
   'ob-priority': { C: Priority, label: 'O5 Priority', node: '619-25869' },
   'ob-ready': { C: Ready, label: 'O6 Ready', node: '619-26546' },
   home: { C: Home, label: 'H1 Home', node: '619-22578' },
+  'home-list': { C: HomeList, label: 'H7 Home list', defaults: { id: 'for-you' } },
   results: { C: Results, label: 'Q1 Results', node: '619-22665', defaults: demo },
   scan: { C: Scan, label: 'S1 Scan', node: '619-22908' },
   'scan-type': { C: ScanType, label: 'S6 Type number', node: '619-22776' },

@@ -1,8 +1,73 @@
-// Payke AI — SIMULATED. No language model is called: answers are built by rules from the product
-// data in data/products.js and the traveler's profile, so every answer can name its sources.
-// Swap `ask()` / `askAboutProduct()` for a real model call later; screens only read the returned shape.
-import { PRODUCTS, CATEGORIES, ALERTS, byId, per10, STORES } from '../data/products.js';
+// Payke AI. With the Payke server running, questions go to a real Claude model (server/ai.mjs), grounded in Payke's
+// product data and the open product databases; the key never reaches the browser. Without the server, or if the model
+// fails, the rule-based answers below take over and the screens say so (engine: 'rules').
+// Screens call smartAsk / smartAskProduct / smartCompare / smartPhoto; the rule functions keep the same shapes.
+import { PRODUCTS, CATEGORIES, ALERTS, byId, per10, STORES, prioritiesOf } from '../data/products.js';
 import { yen } from '../lib.js';
+import { apiBase, lookupProduct, toLocal } from './catalog.js';
+
+/* ---------- real model, through the Payke server ---------- */
+async function post(body) {
+  const b = await apiBase();
+  if (b == null) throw new Error('No Payke server');
+  const r = await fetch(`${b}/api/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45e3) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || d.error || `HTTP ${r.status}`);
+  return d;
+}
+// What Payke AI knows about the traveler: profile, saved and recent products, the last few questions with their answers.
+export const aiContext = (app, focus = []) => ({
+  profile: app.profile,
+  saved: app.saved.map(byId).filter(Boolean).map(p => p.name),
+  recent: app.recent.slice(0, 8).map(r => byId(r.id)?.name).filter(Boolean),
+  conversation: app.history.slice(0, 6).map(h => ({ q: h.q, a: h.a, about: h.productId ? byId(h.productId)?.name : undefined, shown: h.shown?.map(x => byId(x)?.name || x) })),
+  focus: focus.map(id => (typeof id === 'string' ? byId(id) : id)).filter(Boolean),
+});
+// Products an answer showed (ids, or names for open-database items), kept in history so "it" can be resolved later.
+export const shownIn = r => (r.items ? r.items.map(i => i.id || `${i.brand} ${i.name}`) : r.products || []).slice(0, 6);
+const fallback = (rules, e) => ({ ...rules, engine: 'rules', aiError: e.message });
+
+/** A question to Payke (Home, Results, Saved, Compare) → results / unsure, with a reason per product. */
+export async function smartAsk(q, app, focus) {
+  try { return { ...(await post({ task: 'search', q, ctx: aiContext(app, focus) })), question: q }; } catch (e) { return fallback(ask(q, app.profile), e); }
+}
+/** Step two of a search: Claude's own picks → matched open-database entries (photo, barcode) where sure. */
+export async function groundItems(res, app, focus) {
+  if (!res?.items?.some(i => i.pending)) return res;
+  try {
+    const r = await post({ task: 'ground', items: res.items, ctx: { focus: aiContext(app, focus).focus.map(p => ({ id: p.id })) } });
+    const sources = res.sources.flatMap(s => (/knowledge/.test(s) ? [...r.sources, ...(r.items.some(i => i.source === 'ai') ? [s] : [])] : [s]));
+    return { ...res, items: r.items, sources: [...new Set(sources)] };
+  } catch { return { ...res, items: res.items.map(i => ({ ...i, pending: false })) }; }
+}
+/** A question about one product (A0 → A1). */
+export async function smartAskProduct(q, productId, app) {
+  const p = byId(productId);
+  try { return { ...(await post({ task: 'product', q, product: p, ctx: aiContext(app) })), question: q, productId }; } catch (e) { return fallback(askAboutProduct(q, productId, app.profile), e); }
+}
+/** Which of the compared products suits this traveler. null = keep the rule verdict. */
+export async function smartCompare(ids, app) {
+  try { return await post({ task: 'compare', products: ids.map(byId).filter(Boolean), ctx: aiContext(app) }); } catch { return null; }
+}
+/** A photo with no readable barcode → possible match (a Payke product, or one opened from the open databases) or unsure. */
+export async function smartPhoto(image, app) {
+  try {
+    const r = await post({ task: 'photo', image, ctx: aiContext(app) });
+    if (r.live) { const m = await lookupProduct(r.live.code); return m ? { ...r, product: toLocal(m).id } : { kind: 'unsure', summary: r.summary, engine: r.engine }; }
+    return r;
+  } catch (e) {
+    return { kind: 'unsure', engine: 'rules', aiError: e.message, summary: 'Payke AI can’t look at photos right now. Scan the barcode, or type the product name.' };
+  }
+}
+/** Photo → small JPEG data URL (≤ 1024 px), so uploads stay light. */
+export async function photoData(blob) {
+  const img = await createImageBitmap(blob);
+  const k = Math.min(1, 1024 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
 
 const words = s => s.toLowerCase().replace(/[^\p{L}\p{N}¥ ]/gu, ' ').split(/\s+/).filter(Boolean);
 const has = (q, ...keys) => keys.some(k => q.includes(k));
@@ -22,7 +87,7 @@ function rank(ps, profile) {
   return [...ps].sort((a, b) => {
     const ia = order.indexOf(a.category), ib = order.indexOf(b.category);
     if ((ia < 0 ? 9 : ia) !== (ib < 0 ? 9 : ib)) return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib);
-    return profile.priority === 'value' ? a.price - b.price : 0;
+    return prioritiesOf(profile).includes('value') ? a.price - b.price : 0;
   });
 }
 
@@ -177,11 +242,11 @@ export function buildCompare(ids, profile) {
   let verdict = null;
   const key = sun ? per10 : p => p.price;
   const priced = ps.filter(key);
-  if (priced.length >= 2 && profile.priority === 'value') {
+  if (priced.length >= 2 && prioritiesOf(profile).includes('value')) {
     const sorted = [...priced].sort((a, b) => key(a) - key(b));
     const lo = sorted[0], hi = sorted[sorted.length - 1];
-    verdict = `For value, your top priority: ${short(lo)} costs about ${yen(key(lo))}${sun ? ' per 10 g' : ''}, ${short(hi)} about ${yen(key(hi))}.${sun && same.some(r => r.label === 'Protection') ? ` Same SPF and PA on all ${ps.length === 3 ? 'three' : 'two'}.` : ''}`;
-  } else if (ps.length >= 2 && profile.priority === 'gentle') {
+    verdict = `For value, one of your priorities: ${short(lo)} costs about ${yen(key(lo))}${sun ? ' per 10 g' : ''}, ${short(hi)} about ${yen(key(hi))}.${sun && same.some(r => r.label === 'Protection') ? ` Same SPF and PA on all ${ps.length === 3 ? 'three' : 'two'}.` : ''}`;
+  } else if (ps.length >= 2 && prioritiesOf(profile).includes('gentle')) {
     const clean = ps.filter(p => p.contains && !p.contains.some(a => profile.alerts.includes(a)));
     verdict = clean.length ? `For gentle ingredients: ${clean.map(short).join(' and ')} avoid${clean.length === 1 ? 's' : ''} your alerts.` : 'Every item here contains one of your alerts.';
   }

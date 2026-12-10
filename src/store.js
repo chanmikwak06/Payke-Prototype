@@ -8,9 +8,9 @@ const DEFAULT_PROFILE = {
   dates: { from: '2026-12-07', to: '2026-12-14' },
   interests: ['skincare', 'drinks', 'souvenirs', 'snacks'],
   alerts: ['fragrance', 'alcohol'],
-  priority: 'value',
+  priority: ['value'],
 };
-// Onboarding (Get started) begins from nothing chosen; priority undefined = not answered yet (null = “None”).
+// Onboarding (Get started) begins from nothing chosen; priority undefined = not answered yet ([] = “None”).
 export const EMPTY_PROFILE = { language: null, city: null, country: null, dates: null, interests: [], alerts: [], alertsSet: false, priority: undefined };
 // Sample content so Saved / Recent / History are populated on first open (matches the Figma screens).
 const now = Date.now(), h = 36e5;
@@ -29,7 +29,6 @@ const SAMPLE = {
     { q: 'Can I use this with retinol?', productId: 'melano-cc', kind: 'product', at: now - 31 * h },
     { q: 'A good gift from Tokyo under ¥2,000?', kind: 'search', label: 'Search', at: now - 52 * h },
   ],
-  compare: ['biore-uv-aqua-rich', 'anessa-perfect-uv-milk', 'skin-aqua-tone-up'],
 };
 
 const Ctx = createContext(null);
@@ -47,7 +46,7 @@ export function AppProvider({ children }) {
   const [saved, setSaved] = usePersisted('saved', SAMPLE.saved);
   const [recent, setRecent] = usePersisted('recent', SAMPLE.recent);
   const [history, setHistory] = usePersisted('history', SAMPLE.history);
-  const [compare, setCompare] = usePersisted('compare', SAMPLE.compare);
+  const [compare, setCompare] = usePersisted('compare-list', []); // empty until the user adds an item (new key: drops the old sample list)
 
   // Every launch (including a reload) opens on the splash; it then goes to onboarding or, once onboarded, Home.
   const [stack, setStack] = useState([{ name: 'home', params: {} }, { name: 'splash', params: {} }]);

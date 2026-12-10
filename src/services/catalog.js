@@ -7,12 +7,13 @@ import { registerLive } from '../data/products.js';
 // (port 4193) or, from the static preview on 4192, localhost:4193.
 const candidates = () => [document.querySelector('meta[name="payke-api"]')?.content, '', /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:4193' : null]
   .filter((b, i, a) => b != null && a.indexOf(b) === i);
-let base; // undefined = not probed yet, null = no server
+let base, missedAt = 0; // base: undefined = not probed yet, null = no server (probed again after 5 s, so a server started later is found)
 export async function apiBase() {
-  if (base !== undefined) return base;
+  if (base != null || (base === null && Date.now() - missedAt < 5000)) return base; // '' = same origin
   for (const b of candidates()) {
     try { const r = await fetch(`${b}/api/health`, { signal: AbortSignal.timeout(1500) }); if (r.ok && (await r.json()).ok) return (base = b); } catch { /* next */ }
   }
+  missedAt = Date.now();
   return (base = null);
 }
 const get = async path => { const b = await apiBase(); if (b == null) return undefined; const r = await fetch(b + path, { signal: AbortSignal.timeout(12000) }); return r.ok ? r.json() : null; };
@@ -41,6 +42,24 @@ const NAMES = { off: 'Open Food Facts', obf: 'Open Beauty Facts', upcitemdb: 'UP
 const cap = s => s && s[0].toUpperCase() + s.slice(1);
 
 /** Server result → the app's product shape, using only what the sources returned. Registered so screens can open it. */
+// A Payke AI pick with no database entry: a product page from Claude's recommendation alone, marked not verified.
+// `name` already carries the brand (RecCard adds it). No ingredients, so the page says Payke can't check alerts; a photo only when a database had one.
+const FROM = { JP: 'Japan', KR: 'Korea', US: 'USA' };
+export function aiProduct(it) {
+  const name = it.name, slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const p = {
+    id: `ai-${slug}`, live: true, ai: true, jan: null, name, nameJa: '', brand: it.brand || null,
+    category: it.category || 'other', type: 'Product', sub: it.why || '', size: '', price: null, priceNote: null,
+    image: it.live?.image || it.photo?.url || null,
+    summary: it.why ? `${it.why.replace(/\.?$/, '.')}` : `${name}.`,
+    glance: [['Brand', it.brand], ['From', FROM[it.country]], it.check && ['Check', it.check]].filter(x => x && x[1]),
+    tags: [it.brand].filter(Boolean), contains: null, ingredients: null, ingredientsSource: '', howTo: [], howToSource: '',
+    sources: [{ name: 'Payke AI pick (Claude’s general knowledge)' }, ...(it.photo ? [{ name: `photo from Wikipedia, “${it.photo.title}”` }] : [])],
+  };
+  registerLive(p);
+  return p;
+}
+
 export function toLocal(m) {
   const text = m.ingredientsText || '';
   const parts = text ? text.split(/,(?![^()]*\))|、|;/).map(s => s.trim().replace(/\.$/, '')).filter(Boolean).slice(0, 40) : null;

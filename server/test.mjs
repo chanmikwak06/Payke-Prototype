@@ -57,3 +57,57 @@ test('merge: trusted source wins each field, sources recorded, nothing invented'
   assert.deepEqual(m.sources.map(s => s.id), ['upcitemdb', 'off', 'yahoojp']);
   assert.equal(merge('4901305410197', [null, null]).found, false);
 });
+
+test('ai: JSON is taken out of prose, bad requests are refused before any model call', async () => {
+  const { parseJson, runAi, compact } = await import('./ai.mjs');
+  assert.deepEqual(parseJson('Sure!\n```json\n{"a":{"b":1}}\n```'), { a: { b: 1 } });
+  assert.throws(() => parseJson('no json here'));
+  assert.equal((await runAi({ task: 'nope' }, {})).error, 'Unknown task');
+  assert.equal((await runAi({ task: 'search', q: '  ' }, {})).error, 'Empty question');
+  assert.equal((await runAi({ task: 'product', q: 'hi' }, {})).error, 'No product');
+  assert.equal((await runAi({ task: 'compare', products: [{}] }, {})).error, 'Need two products');
+  assert.equal((await runAi({ task: 'photo', image: 'data:text/html;base64,AAAA' }, {})).error, 'No image');
+  assert.deepEqual(compact({ name: 'X', contains: null, glance: [] }).alertIngredients, 'no ingredient list in the sources');
+});
+
+test('ai: an open-database hit only counts as the recommended product when brand and product words match', async () => {
+  const { sameProduct: same } = await import('./ai.mjs');
+  assert.equal(same({ brand: 'Anua', name: 'Heartleaf 77% Soothing Toner' }, { brand: 'Anua', name: 'Anua Heartleaf 77 Soothing Toner' }), true);
+  assert.equal(same({ brand: 'Nestlé', name: 'Kit Kat Mini Matcha' }, { brand: 'nestle', name: 'Kit Kat Mini Double Matcha Biscuit' }), true);
+  assert.equal(same({ brand: 'Nestlé Japan', name: 'Kit Kat Mini Double Matcha Biscuit' }, { brand: 'nestle', name: 'Kit Kat Mini Double Matcha Biscuit' }), true);
+  assert.equal(same({ brand: 'Glico', name: 'Pocky' }, { brand: 'Glico', name: 'pocky panda, wheat cracker' }), false); // a variant
+  assert.equal(same({ brand: 'Glico', name: 'Pocky Chocolate' }, { brand: 'Lotte', name: 'Pepero Chocolate' }), false); // another brand
+});
+
+test('ai: a Yahoo! JAPAN listing matches by the name and brand printed on the Japanese pack', async () => {
+  const { sameProductJa: same } = await import('./ai.mjs');
+  const lemon = { nameJa: 'スーパーレモン', brandJa: 'ノーベル' };
+  assert.equal(same(lemon, { name: '【6袋セット】ノーベル製菓 スーパーレモン 88g' }), true);  // set and size in the title
+  assert.equal(same(lemon, { name: 'ＵＨＡ味覚糖 シゲキックス スーパーレモン' }), false);        // another brand
+  assert.equal(same({ nameJa: 'ピュレグミ レモン', brandJa: 'カンロ' }, { name: 'カンロ ピュレグミ レモン 56g×6袋' }), true);
+  assert.equal(same({ nameJa: 'ピュレグミ レモン', brandJa: 'カンロ' }, { name: 'カンロ ピュレグミ グレープ 56g' }), false); // another flavour
+  assert.equal(same({ nameJa: '極潤 ヒアルロン液', brandJa: '肌ラボ' }, { brand: 'ロート製薬', name: '肌ラボ 極潤 ﾋｱﾙﾛﾝ液 170ml' }), true); // half-width kana
+  assert.equal(same({ nameJa: 'ハイチュウ', brandJa: '森永製菓' }, { name: '森永 ハイチュウ グレープ 12粒' }), true);    // shortened maker name
+  assert.equal(same({ name: 'Pocky' }, { name: 'ポッキー' }), false);                         // no Japanese name given
+});
+
+test('wikipedia photo: only an article whose title is the product itself', async () => {
+  const { titleFits: fits } = await import('./wikiphoto.mjs');
+  const chew = { brand: 'Morinaga', name: 'Hi-Chew Assorted', nameJa: 'ハイチュウ', brandJa: '森永製菓' };
+  assert.equal(fits('Hi-Chew', chew, 'en'), true);
+  assert.equal(fits('Morinaga & Company', chew, 'en'), false);                 // the maker
+  assert.equal(fits('Morinaga', chew, 'en'), false);
+  assert.equal(fits('Kit Kats in Japan', { brand: 'Nestlé', name: 'Kit Kat Mini Double Matcha' }, 'en'), false); // a topic page
+  assert.equal(fits('Lemon', { brand: 'Nobel', name: 'Super Lemon Candy' }, 'en'), false);  // a word inside the name
+  assert.equal(fits('Pocky', { brand: 'Glico', name: 'Pocky Chocolate' }, 'en'), true);
+  assert.equal(fits('ピュレグミ', { nameJa: 'ピュレグミ', brandJa: 'カンロ' }, 'ja'), true);
+  assert.equal(fits('ピュレグミ', { nameJa: 'ピュレグミ レモン', brandJa: 'カンロ' }, 'ja'), false); // Japanese: exact title only
+  assert.equal(fits('グミ', { nameJa: 'グミ マスカット', brandJa: '春日井' }, 'ja'), false);       // too generic
+  assert.equal(fits('カンロ', { nameJa: 'カンロ飴', brandJa: 'カンロ' }, 'ja'), false);           // the maker
+  const { descFits } = await import('./wikiphoto.mjs');
+  assert.equal(descFits('Japanese fruit chew confectionary', 'en'), true);
+  assert.equal(descFits('Arboreal herbivorous marsupial native to Australia', 'en'), false); // "Koala" for Koala no March
+  assert.equal(descFits('Korean barbecued chicken dish', 'en'), false);                      // "Buldak" for Buldak ramen
+  assert.equal(descFits('明治が製造販売するチョコレートスナック菓子', 'ja'), true);
+  assert.equal(descFits(undefined, 'en'), false);
+});

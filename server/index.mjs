@@ -7,6 +7,7 @@ import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from './util.mjs';
 import { lookup, search, describeSources, COUNTRIES } from './catalog.mjs';
+import { runAi, aiProvider } from './ai.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
@@ -18,7 +19,11 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 // Per-IP limit so a public deployment can't burn the API quotas: 60 API calls a minute.
 const hits = new Map();
-const limited = ip => { const now = Date.now(), w = (hits.get(ip) || []).filter(t => now - t < 60e3); w.push(now); hits.set(ip, w); return w.length > 60; };
+// Payke AI calls cost more, so they get their own, lower limit: 20 a minute.
+const limited = (ip, max = 60) => { const now = Date.now(), w = (hits.get(ip) || []).filter(t => now - t < 60e3); w.push(now); hits.set(ip, w); return w.length > max; };
+const readBody = (req, max = 6e6) => new Promise((ok, fail) => { let n = 0; const parts = [];
+  req.on('data', c => { n += c.length; if (n > max) { fail(new Error('Too large')); req.destroy(); } else parts.push(c); });
+  req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch { fail(new Error('Bad JSON')); } }); req.on('error', fail); });
 
 const send = (res, code, body, headers = {}) => {
   res.writeHead(code, { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
@@ -29,11 +34,16 @@ const json = (res, code, data, origin) => send(res, code, JSON.stringify(data), 
 
 async function api(req, res, url) {
   const origin = req.headers.origin;
-  if (req.method === 'OPTIONS') return send(res, 204, '', ORIGINS.includes(origin) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET', Vary: 'Origin' } : {});
+  if (req.method === 'OPTIONS') return send(res, 204, '', ORIGINS.includes(origin) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' } : {});
+  if (req.method === 'POST' && url.pathname === '/api/ai') {
+    if (limited('ai:' + req.socket.remoteAddress, 20)) return json(res, 429, { error: 'Too many questions, try again in a minute' }, origin);
+    try { const r = await runAi(await readBody(req), env); return json(res, r.error ? 400 : 200, r, origin); }
+    catch (e) { console.error('AI:', e.message); return json(res, 502, { error: 'Payke AI is unavailable', detail: e.message }, origin); }
+  }
   if (req.method !== 'GET') return json(res, 405, { error: 'GET only' }, origin);
   if (limited(req.socket.remoteAddress)) return json(res, 429, { error: 'Too many requests, try again in a minute' }, origin);
   try {
-    if (url.pathname === '/api/health') return json(res, 200, { ok: true, countries: COUNTRIES, sources: describeSources(env) }, origin);
+    if (url.pathname === '/api/health') return json(res, 200, { ok: true, countries: COUNTRIES, sources: describeSources(env), ai: aiProvider(env) }, origin);
     const m = url.pathname.match(/^\/api\/product\/(\d{8,14})$/);
     if (m) { const r = await lookup(m[1], env); return json(res, r.error ? 400 : 200, r, origin); }
     if (url.pathname === '/api/search') {

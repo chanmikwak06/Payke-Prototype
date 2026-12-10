@@ -7,6 +7,13 @@ import { Toast, preloadSvgs } from './components.js';
 import { ROUTES, figmaUrl } from './screens/index.js';
 import { frames } from './transitions.js';
 
+// Every scrolling page fades its content out under the header once you scroll: glass top bar, or an edge fade (styles.css).
+document.addEventListener('scroll', e => {
+  const b = e.target; if (!b.classList?.contains('body')) return;
+  const on = b.scrollTop > 0; b.classList.toggle('scrolled', on);
+  const bar = b.previousElementSibling; if (bar?.classList.contains('topbar')) bar.classList.toggle('glassy', on);  // glass top bar (styles.css)
+}, true);
+
 const keyOf = (e, i) => `${i}:${e.name}`;
 function ScreenView({ entry, className, style, refEl }) {
   const r = ROUTES[entry.name] || ROUTES.home;
@@ -101,9 +108,10 @@ function Panel() {
       <li><span class="tag tag-live">Live</span>Barcode scanning with the camera (native detector or ZXing), photo barcode reading, typed JAN with check digit</li>
       <li><span class="tag tag-live">Live</span>Unknown barcodes and product search through the Payke server (Open Food Facts, Open Beauty Facts, UPCitemdb, USDA; more with keys) · run <code>node server/index.mjs</code>. Without it, barcodes go straight to Open Food Facts / Open Beauty Facts</li>
       <li><span class="tag tag-live">Live</span>Voice input and mic-level light bars (Chrome, Safari), Japanese read aloud for staff, share, copy, directions, flash, offline detection</li>
+      <li><span class="tag tag-live">Live</span>Payke AI: questions, product answers, compare verdicts and photo recognition by a Claude model through the Payke server (your subscription via <code>claude auth login</code>, or <code>ANTHROPIC_API_KEY</code>). Without it, built-in rule answers, labelled as such</li>
       <li><span class="tag tag-live">Live</span>Saved, Recent, Compare and history persist on this device</li>
       <li><span class="tag tag-data">Real data</span>8 Japanese products, product photos from your Figma file, 6 JANs verified in open databases</li>
-      <li><span class="tag tag-sim">Simulated</span>Payke AI answers (rules over product data, no model), photo recognition without a barcode, store stock and prices, sign-in, free-text translation</li>
+      <li><span class="tag tag-sim">Simulated</span>Store stock, store prices and walk times, sign-in, free-text translation</li>
     </ul></div>
     <p style=${{ fontSize: 12 }}>Camera and mic need HTTPS on a phone. Locally, use <code>localhost</code>.</p>
   </aside>`;

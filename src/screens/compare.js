@@ -1,9 +1,9 @@
 // 05 · Compare (Figma 619:23760): C0a–C0c tray, C1 Differences, C2 Everything, C3 Your pick, C · Menu.
-import { html, useState, useMemo, asset, cx, yen } from '../lib.js';
+import { html, useState, useMemo, useEffect, asset, cx, yen } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, TopBar, Button, Icon, ListRow, Sheet, Thumb, Pills, AskBar, Menu, Label, Button as Btn } from '../components.js';
 import { byId, PRODUCTS, usd } from '../data/products.js';
-import { buildCompare, short } from '../services/ai.js';
+import { buildCompare, short, smartCompare } from '../services/ai.js';
 
 
 function Picker({ title, list, onPick, onClose, search }) {
@@ -59,6 +59,10 @@ export function CompareTray() {
 export function CompareView() {
   const app = useApp();
   const data = useMemo(() => buildCompare(app.compare, app.profile), [app.compare, app.profile]);
+  // Payke AI's verdict for this traveler replaces the rule verdict when it arrives.
+  const [ai, setAi] = useState(null);
+  useEffect(() => { let on = true; setAi(null); if (app.compare.length >= 2 && app.online) smartCompare(app.compare, app).then(r => on && r?.verdict && setAi(r)); return () => { on = false; }; }, [app.compare.join(), app.profile]);
+  const verdict = ai?.verdict || data.verdict;
   const [view, setView] = useState('diff'); const [pick, setPick] = useState(null); const [menu, setMenu] = useState(false); const [remove, setRemove] = useState(false);
   const { products: ps } = data; const n = ps.length;
   if (n < 2) return html`<${CompareTray} />`;
@@ -91,12 +95,12 @@ export function CompareView() {
     <div class="body">
       <h1 class="t-title" style=${{ marginTop: 12 }}>Compare ${n} ${data.kind}</h1>
       <div style=${{ ...cols, marginTop: 24, minHeight: 160, alignItems: 'start' }}>${ps.map((p, i) => html`<button key=${p.id} class="press" aria-pressed=${pick === i} onClick=${() => setPick(pick === i ? null : i)} style=${{ position: 'relative', display: 'block', textAlign: 'left', ...dim(i) }}>
-        <span aria-hidden=${pick !== i} style=${{ position: 'absolute', top: -22, left: 0, font: '500 12px/16px var(--mono)', letterSpacing: '.02em', textTransform: 'uppercase', color: 'var(--ink)', opacity: pick === i ? 1 : 0, transition: `opacity ${SA}` }}>Your pick</span>
-        <span class="thumb" style=${{ width: '100%', height: 'auto', aspectRatio: '1', borderRadius: 20, boxShadow: pick === i ? 'inset 0 0 0 1px var(--ink)' : 'inset 0 0 0 0 var(--ink)', transition: `box-shadow ${SA}` }}><img src=${asset(p.image)} alt="" style=${{ width: '81.8%' }} /></span>
+        <span aria-hidden=${pick !== i} style=${{ position: 'absolute', top: -22, left: 0, font: '500 12px/16px var(--mono)', letterSpacing: '.02em', textTransform: 'uppercase', color: 'var(--compare)', opacity: pick === i ? 1 : 0, transition: `opacity ${SA}` }}>Your pick</span>
+        <span class="thumb" style=${{ width: '100%', height: 'auto', aspectRatio: '1', borderRadius: 20, boxShadow: pick === i ? 'inset 0 0 0 2px var(--compare)' : 'inset 0 0 0 0 var(--compare)', transition: `box-shadow ${SA}` }}><img src=${asset(p.image)} alt="" style=${{ width: '81.8%' }} /></span>
         <span style=${{ display: 'block', marginTop: 12, font: '400 13px/18px var(--sans)', color: 'var(--ink)' }}>${p.name}</span></button>`)}</div>
-      ${(pick !== null || data.verdict) && html`<div class="anim-fade" key=${pick} style=${{ display: 'flex', gap: 8, marginTop: 16 }}>
+      ${(pick !== null || verdict) && html`<div class="anim-fade" key=${pick} style=${{ display: 'flex', gap: 8, marginTop: 16 }}>
         <span style=${{ flex: 'none', display: 'flex', marginLeft: -4 }}><${Icon} name="logo" size=${24} /></span>
-        <p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>${pick !== null ? `${pickName} it is. If you can’t spot it on the shelf, ask the staff.` : data.verdict}</p></div>`}
+        <p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>${pick !== null ? `${pickName} it is. If you can’t spot it on the shelf, ask the staff.` : verdict}${pick === null && ai && html`<span class="sources" style=${{ display: 'block', marginTop: 4 }}>Payke AI · from the data above</span>`}</p></div>`}
       ${pick !== null && html`<div style=${{ marginTop: 32 }}><${Button} onClick=${() => app.push('staff-show', { id: ps[pick].id, en: 'Do you have this product?', ja: 'この商品はありますか？' })}>Ask staff</${Button}></div>`}
       <div style=${{ margin: '30px 0 -2px' }}><${Pills} items=${[{ id: 'diff', label: 'Differences' }, { id: 'all', label: 'Everything' }]} value=${view} onChange=${setView} /></div>
       ${view === 'all' && data.same.length > 0 && html`<div class="anim-fade" style=${{ marginTop: 40 }}><p class="sources">Same on all ${word}</p>
@@ -106,7 +110,7 @@ export function CompareView() {
     </div>
     <div class="bottom-fade"></div>
     <${AskBar} placeholder=${`Ask about these ${word}`} trailing="more" onTrailing=${() => setMenu(true)}
-      onAsk=${q => { app.addHistory({ q, kind: 'compare', label: `Compare · ${n} ${data.kind}` }); app.push('results', { q: `${q} ${data.kind}` }); }} />
+      onAsk=${q => app.push('results', { q, focus: ps.map(p => p.id), label: `Compare · ${n} ${data.kind}` })} />
     ${menu && html`<${Menu} onClose=${() => setMenu(false)} items=${[{ icon: 'share', label: 'Share', onClick: share }, { icon: 'trash', label: 'Remove a product', onClick: () => setRemove(true) }, { icon: 'logo', label: 'Back to Home', onClick: () => app.reset('home') }]} />`}
     ${remove && html`<${Picker} title="Remove a product" list=${ps} onPick=${id => { app.removeFromCompare(id); setRemove(false); setPick(null); }} onClose=${() => setRemove(false)} />`}
   </${Screen}>`;

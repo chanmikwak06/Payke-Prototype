@@ -3,9 +3,8 @@
 import { html, useState, useRef, useEffect, sleep, yen, asset } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, GlassIcon, Button, PaykeMark, AskBar, Icon, ProductRow, Pills, Sheet, TopBar, Marquee } from '../components.js';
-import { CATEGORIES, PRODUCTS, COUPONS, STORES, byId } from '../data/products.js';
+import { CATEGORIES, PRODUCTS, COUPONS, STORES, USD_RATE, byId } from '../data/products.js';
 import { listen } from '../services/device.js';
-import { tripLabel } from './onboarding.js';
 import { smartAsk, shownIn } from '../services/ai.js';
 
 // Placeholder suggestions drawn from onboarding interests (PLACEHOLDER · ROTATION).
@@ -199,7 +198,7 @@ export function Home() {
   return html`<${Screen} label="Home">
     <div class="glass-head" style=${{ position: 'relative', display: 'flex', justifyContent: 'space-between', padding: '4px 20px 0 24px', minHeight: 56 }}>
       <div style=${{ paddingTop: 9, ...move(mode === 'typing', -24) }} inert=${mode === 'typing' ? '' : undefined}><h1 class="t-title">Shopping in ${profile.city || 'Japan'}</h1>
-        <p class="t-mono" style=${{ marginTop: 5 }}>${tripLabel(profile.dates)}</p></div>
+        <p class="t-mono" style=${{ marginTop: 5 }}>$1 = ¥${USD_RATE}</p></div>
       <div style=${{ display: 'flex', gap: 4, ...move(mode === 'typing', -24) }} inert=${mode === 'typing' ? '' : undefined}><${GlassIcon} icon="bookmark" label="Saved" onClick=${() => app.push('saved')} /><${GlassIcon} icon="user" label="Profile" onClick=${() => app.push('profile')} /></div>
       <div style=${{ position: 'absolute', right: 28, top: 4, ...move(mode !== 'typing', 0) }} inert=${mode !== 'typing' ? '' : undefined}><${Button} sm onClick=${() => { to('idle', '500ms cubic-bezier(0.32,0.72,0,1)'); setText(''); }}>Cancel</${Button}></div>
     </div>

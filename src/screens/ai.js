@@ -42,27 +42,25 @@ export function Ask({ params }) {
 
   const on = phase === 'answer';
   const a = answer || { lead: '', points: [], sources: [], next: [] };
-  // Facts from the product data vs Payke AI's own advice: each point says which, and so does the sources line.
-  const byline = !answer ? [] : a.engine === 'rules' ? [a.aiError ? 'Payke AI is unavailable · built-in answer' : 'Built-in answer', ...a.sources]
-    : ['Written by Payke AI', ...(a.sources.length ? [`from ${a.sources.join(' · ')}`] : [])];
+  // Facts from the product data vs Payke AI's own advice: each point says which.
+  const below = y => `calc(${y}px + 52px + var(--safe-top))`;  // the body starts under the glass header (styles.css), so absolute items sit below it
   const fade = (dy, extra) => ({ opacity: on ? 1 : 0, transform: on ? 'none' : `translateY(${dy}px)`, transition: `opacity ${SA}, transform ${SA}`, pointerEvents: on ? null : 'none', ...extra });
   return html`<${Screen} label=${on ? 'Payke AI answer' : 'Payke is thinking'}>
     <div class="topbar-wrap" style=${{ position: 'relative' }}><${TopBar} center=${html`<${Chip} p=${p} />`} />
       <div style=${{ position: 'absolute', left: 20, top: 0, width: 44, height: 52, background: '#fff', opacity: on ? 0 : 1, transition: `opacity ${SA}`, pointerEvents: on ? 'none' : null, zIndex: 6 }}></div></div>
     <div class="body" style=${{ position: 'relative', overflowY: on ? 'auto' : 'hidden' }}>
-      <div style=${{ position: 'absolute', left: 111, top: 204, width: 180, height: 180, transformOrigin: '0 0', transform: on ? 'translate(-94px, -150px) scale(.2222)' : 'none', transition: `transform ${SA}` }}>
+      <div style=${{ position: 'absolute', left: 111, top: below(204), width: 180, height: 180, transformOrigin: '0 0', transform: on ? 'translate(-94px, -150px) scale(.2222)' : 'none', transition: `transform ${SA}` }}>
         <${PaykeMark} state=${phase === 'thinking' ? 'thinking' : 'resolve'} /></div>
       <h1 ref=${qRef} class="t-title" style=${{ display: 'block', width: 'fit-content', maxWidth: 240, margin: '61px 0 0 36px', textAlign: on ? 'left' : 'center', transform: on || !qShift ? 'none' : qShift, transition: on ? `transform ${SA}` : 'none' }}>${params.q}</h1>
-      <div style=${{ position: 'absolute', left: 0, right: 0, top: 383, display: 'grid', justifyItems: 'center', opacity: on ? 0 : 1, transition: `opacity ${SA}`, pointerEvents: on ? 'none' : null }}>
+      <div style=${{ position: 'absolute', left: 0, right: 0, top: below(383), display: 'grid', justifyItems: 'center', opacity: on ? 0 : 1, transition: `opacity ${SA}`, pointerEvents: on ? 'none' : null }}>
         <p class="sources ai-dot" style=${{ color: 'var(--graphite)' }}>Thinking</p>
         <div style=${{ marginTop: 24 }}><${Button} sm style=${{ font: '500 16px/22px var(--sans)' }} onClick=${() => app.pop()}>Cancel</${Button}></div></div>
       <div style=${fade(-36)}>
-        <p style=${{ margin: '20px 0 0', font: '500 16px/22px var(--sans)', color: 'var(--ink)' }}>${a.lead}</p>
-        ${a.points && html`<div style=${{ marginTop: 20, display: 'grid', gap: 20 }}>${a.points.map(x => html`<div key=${x.h}><p style=${{ margin: 0, font: '500 16px/22px var(--sans)', color: 'var(--ink)' }}>${x.h}${x.basis === 'ai' && html` <span class="sources ai-dot" style=${{ marginLeft: 6, verticalAlign: '1px' }}>AI suggestion</span>`}</p>
-          <p style=${{ margin: '2px 0 0', font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>${x.body}${x.alert ? html` <button style=${{ textDecoration: 'underline', font: 'inherit', color: 'var(--graphite)' }} onClick=${() => app.push('ob-alerts', { edit: true })}>Your alerts</button>` : ''}</p></div>`)}</div>`}
+        <p style=${{ margin: '20px 0 0', font: '400 16px/24px var(--sans)', color: 'var(--ink)' }}>${a.lead}</p>
+        ${a.points && html`<div style=${{ marginTop: 24 }}>${a.points.map(x => html`<div key=${x.h} style=${{ borderTop: '1px solid var(--line)', padding: '16px 0' }}><p style=${{ margin: 0, font: '500 15px/20px var(--sans)', color: 'var(--ink)' }}>${x.h}${x.basis === 'ai' && html` <span class="sources ai-dot" style=${{ marginLeft: 6, verticalAlign: '1px' }}>AI suggestion</span>`}</p>
+          <p style=${{ margin: '4px 0 0', font: '400 14px/21px var(--sans)', color: 'var(--graphite)' }}>${x.body}${x.alert ? html` <button style=${{ textDecoration: 'underline', font: 'inherit', color: 'var(--graphite)' }} onClick=${() => app.push('ob-alerts', { edit: true })}>Your alerts</button>` : ''}</p></div>`)}</div>`}
         ${a.steps && html`<div style=${{ marginTop: 12 }}>${a.steps.map((st, i) => html`<div key=${st} class="kv tall" style=${{ justifyContent: 'flex-start', gap: 0 }}><span style=${{ width: 40, flex: 'none', font: '500 12px/16px var(--mono)', letterSpacing: '.02em', color: '#6b6b6b' }}>0${i + 1}</span><span class="name">${st}</span></div>`)}</div>`}
         ${a.items?.length > 0 && html`<div style=${{ marginTop: 16 }}>${a.items.map(it => html`<${RecCard} key=${it.id || it.name} it=${it} />`)}</div>`}
-        <p class="sources byline" style=${{ marginTop: 18 }}>${byline.join(' · ')}</p>
         ${a.next.length > 0 && html`<p class="sources" style=${{ marginTop: 25 }}>Try next</p>`}
         <div style=${{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, marginTop: 8 }}>${a.next.map(q => html`<button key=${q} class="glass press" style=${{ minHeight: 44, borderRadius: 22, padding: '11px 18px', textAlign: 'left', font: '500 16px/22px var(--sans)', color: 'var(--ink)' }}
           onClick=${() => (q === 'Ask staff' ? app.push('staff', { id: p.id }) : /^Where can I find/.test(q) ? app.push('where', { id: p.id }) : /^Show /.test(q) ? app.push('results', { q }) : follow(q))}>${q}</button>`)}</div>

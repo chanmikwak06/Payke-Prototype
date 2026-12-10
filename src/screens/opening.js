@@ -63,15 +63,22 @@ const word = (a, b, c, d) => [['y', [120, 120, 0, 0, -120, -120], [0, a, b, c, d
 const GT = [0, 0.0322, 0.1477, 0.4349, 0.5369, 0.5503, 0.698, 1];
 const GE = ['linear', [0.4, 0, 0.2, 1], 'linear', EXPO, 'linear', IOS, 'linear'];  // first move eases out of the still splash mark instead of jumping off it
 // Start state = the splash's last frame, which is drawn at the Home mark's size (×0.825), so the glyphs open from there.
-const glyphScale = ['scale', [0.602, 0.602, 0.73, 0.73, 0.66, 0.66, 1, 1], GT, GE];
+const GS = [0.602, 0.602, 0.73, 0.73, 0.66, 0.66, 1, 1];
+// The collage is drawn at K of its Figma size (its mark ~144 pt, between the survey mark's 108 and Figma's 179). The glyphs keep their
+// on-screen path from the splash mark (same place and size at every keyframe) and only the landing pose is the smaller one.
+const K = 0.8, C = [179.481 / 2, 183 / 2];
+const inCollage = (g, xs, ys) => {
+  const at = (i, d, a) => (i >= 6 ? d : (g[a] - C[a]) * (1 / K - 1) + d / K);  // keyframes 6–7 are the landing pose
+  return [['scale', GS.map((v, i) => (i >= 6 ? v : v / K)), GT, GE], ['x', xs.map((d, i) => at(i, d, 0)), GT, GE], ['y', ys.map((d, i) => at(i, d, 1)), GT, GE]];
+};
 
 const TRACKS = {
   logo: [['opacity', [0, 0, 1, 1], [0, 0.6497, 0.755, 1], ['linear', 'easeOut', 'linear']]],
   headline: [fade(0.6846, 0.8154), rise(8, 0.6846, 0.8658)],  // a soft fade, not letter by letter
   subline: [fade(0.7517, 0.8809), rise(6, 0.7517, 0.9362)],
   matcha: drop(0.596, 0.6094, 0.7114, 0.7517, 0.7919),
-  glyphR: [glyphScale, ['x', [-15.9, -15.9, 80.09, 80.09, 105.51, 105.51, 0, 0], GT, GE], ['y', [-52.8, -52.8, 7.11, 7.11, 8.31, 8.31, 0, 0], GT, GE]],
-  glyphL: [glyphScale, ['x', [16.0, 16.0, -80.09, -80.09, -105.51, -105.51, 0, 0], GT, GE], ['y', [-66.2, -66.2, -2.11, -2.11, -3.31, -3.31, 0, 0], GT, GE]],
+  glyphR: inCollage([129.97, 74.42], [-15.9, -15.9, 80.09, 80.09, 105.51, 105.51, 0, 0], [-52.8, -52.8, 7.11, 7.11, 8.31, 8.31, 0, 0]),
+  glyphL: inCollage([49.12, 108.58], [16.0, 16.0, -80.09, -80.09, -105.51, -105.51, 0, 0], [-66.2, -66.2, -2.11, -2.11, -3.31, -3.31, 0, 0]),
   sl1200: drop(0.6336, 0.647, 0.7584, 0.7987, 0.8389),
   rabbit: drop(0.5772, 0.5906, 0.6899, 0.7282, 0.7685),
   melano: drop(0.6711, 0.6846, 0.8054, 0.8456, 0.8859),
@@ -129,7 +136,7 @@ export function Welcome({ params }) {
           ${HEADLINE.map((line, li) => html`<span key=${li} style=${{ display: 'block' }}>${line}</span>`)}</h1>
         <p data-k="subline" style=${{ margin: 0, fontSize: 17, lineHeight: 1.35, fontWeight: 400, color: 'var(--graphite)' }}>Scan, understand and compare products anywhere you travel — in your language.</p>
         <div style=${{ height: 28 }}></div>
-        <div aria-hidden="true" style=${{ position: 'absolute', left: 110.46, top: 260, width: 179.481, height: 183 }}>
+        <div aria-hidden="true" style=${{ position: 'absolute', left: 110.46, top: 260, width: 179.481, height: 183, transform: `scale(${K})` }}>
           ${PIECES.map(([k, src, box, fit, crop]) => html`<div key=${k} data-k=${k} style=${{ position: 'absolute', ...box }}>
             ${fit === 'crop' ? html`<div style=${{ position: 'absolute', inset: 0, overflow: 'hidden' }}><img src=${asset(src)} alt="" style=${{ position: 'absolute', maxWidth: 'none', ...crop }} /></div>`
               : html`<img src=${asset(src)} alt="" style=${{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: fit || 'fill', maxWidth: 'none' }} />`}</div>`)}

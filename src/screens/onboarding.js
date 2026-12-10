@@ -183,7 +183,7 @@ export function Ready() {
     if (!reducedMotion()) {
       // One continuous move (storyboard O6a → O6b → H1): the barcode drops to centre, the chevrons slide in and scan
       // across it, each bar vanishing as a chevron passes over it, and they land on the Home mark's ink
-      // (H1: L 147.2, 373.9 · R 196.1, 353.1). Home then dissolves in around a mark that is already in place.
+      // (H1: L 147.2, 373.9 · R 196.1, 353.1). The logo then fades out and Home dissolves in.
       const code = q('code'), L = q('chev-l'), R = q('chev-r');
       const cr = code.getBoundingClientRect(), s = cr.width / code.offsetWidth; // screen px per CSS px (the phone frame may be scaled)
       const mid = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
@@ -197,11 +197,13 @@ export function Ready() {
       scan(0);
       await Promise.all([
         animate(code, { y: 314 }, { duration: 0.7, ease: EXPO_E }),
-        animate(0, 1, { duration: 1.25, delay: 0.2, ease: [0.5, 0, 0.15, 1], onUpdate: scan }),
-        animate(code, { opacity: 0 }, { duration: 0.3, delay: 1.15, ease: 'easeIn' }), // the last bars, inside the mark, as it lands
+        animate(0, 1, { duration: 1.25, ease: [0.25, 0, 0.15, 1], onUpdate: scan }),  // the scan starts at once
+        animate(code, { opacity: 0 }, { duration: 0.6, delay: 0.65, ease: [0.45, 0, 0.55, 1] }), // then the bars left inside the mark fade out as Home comes in
         ...['content', 'footer', 'back'].map(k => animate(q(k), { opacity: 0 }, { duration: 0.4, ease: 'easeOut' })),
-        ...[L, R].map(el => animate(el, { opacity: [0, 1] }, { duration: 0.45, delay: 0.2, ease: 'easeOut' })),
+        ...[L, R].map(el => animate(el, { opacity: [0, 1] }, { duration: 0.3, ease: 'easeOut' })),
       ]);
+      await Promise.all([L, R].map(el => animate(el, { opacity: 0 }, { duration: 0.35, ease: [0.45, 0, 0.55, 1] }))); // then the logo fades out and Home comes in
+      [L, R].forEach(el => (el.style.visibility = 'hidden')); // motion re-commits the earlier fade-in's opacity 1 here, which flashed the logo back under Home
     }
     app.setOnboarded(true); app.reset('home');
   };

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/explore/kit/kit.css">
+<title>I5 · Hang</title>
+<style>
+/* I5 Hang: Island-aware, Island-free. Answers hang from the top of the screen, concentric with the display corners and
+   clear of the Island, over the product photo (which you are holding anyway); the facts and the ask bar stay in view.
+   The Island is never touched in-app; if you leave mid-answer, the answer continues as I3's Live Activity. */
+.hang { position: absolute; left: 10px; right: 10px; top: 58px; z-index: 30; border-radius: 22px 22px 40px 40px; overflow: hidden;
+  background: rgba(252,252,252,.9); border: 1px solid #fff; box-shadow: var(--glass-shadow), 0 18px 44px rgba(0,0,0,.12); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  height: 52px; transform: translateY(-140%); opacity: 0; transition: transform .55s var(--ios), height .55s var(--ios), opacity .3s, border-radius .55s var(--ios); }
+.hang.on { transform: none; opacity: 1; }
+.hang.s-searching { height: 150px; } .hang.s-responding, .hang.s-completed { height: 372px; border-radius: 26px 26px 44px 44px; } .hang.s-followup { height: 150px; } .hang.s-error { height: 180px; }
+.hang .head { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 16px; font: 500 14px/18px var(--sans); }
+.hang .head > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hang .head .t { margin-left: auto; font: 500 12px/16px var(--mono); color: var(--muted); }
+.hang .body { padding: 0 20px 20px; height: calc(100% - 52px); overflow: auto; box-sizing: border-box; scrollbar-width: none; }
+.hang .x { width: 30px; height: 30px; border-radius: 15px; border: 0; background: var(--paper); cursor: pointer; margin-left: 8px; }
+.hang .grab { position: absolute; bottom: 7px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(0,0,0,.14); }
+.hang.s-error { box-shadow: inset 0 -3px 0 #CD2038, var(--glass-shadow), 0 18px 44px rgba(0,0,0,.12); }
+.hang .kit-q { font-size: 18px; line-height: 24px; }
+.mk { width: 22px; height: 22px; display: grid; place-items: center; flex: none; position: relative; }
+.mk::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; padding: 2px; opacity: 0; transition: opacity .3s;
+  background: conic-gradient(#0C71B7 0 20%, transparent 0 25%, #F2CE47 0 45%, transparent 0 50%, #297B3D 0 70%, transparent 0 75%, #CD2038 0 95%, transparent 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.mk.spin::after { opacity: 1; animation: kit-spin 1.1s linear infinite; } .mk img { width: 16px; }
+.kit-app.dim .shot { filter: blur(3px); opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .hang { transition: opacity .2s; } .mk.spin::after { animation: none; } }
+</style></head>
+<body>
+<script type="module">
+import { boot, askBar, answerFor, voice, h, C } from '/explore/kit/kit.js';
+let st = 'idle', level = 0;
+boot({
+  id: 'I5', kind: 'island', title: 'Hang',
+  one: 'Island-aware, Island-free: answers hang from the top of the screen, clear of the Island, over the photo you don’t need while holding the product. If you leave mid-answer, it continues as I3’s Live Activity.',
+  badge: [['native', 'HIG-compliant in-app'], ['native', 'Pairs with I3'], ['', 'Reach-aware']],
+  meta: {
+    concept: 'The honest answer to "use the Dynamic Island": in-app, design around it, never with it; outside the app, use it properly (I3). Payke\'s answer hangs from the top edge like a banner that grows into a sheet, concentric with the display corners and leaving the Island alone, while the bottom keeps the ask bar for the thumb.',
+    purpose: 'Reading happens at the top, acting at the bottom. In a shop, the product is in the traveller\'s hand, so the photo at the top of the page is the least needed part of the screen while Payke answers; the facts (name, price, alert banner) stay visible under the answer.',
+    ux: ['Idle → listening: standard bar; nothing at the top.', 'Thinking: a slim banner drops in under the Island (mark with the Viewfinder ring, "Thinking").', 'Searching: the banner grows to list the sources.', 'Responding/completed: it grows into a sheet over the photo; name, price and your alert stay visible below; follow-ups are asked from the bar where the thumb is.', 'Follow-up: the sheet folds to the banner with the new question, then grows again.', 'Error: the banner keeps the question, red key line, Try again. Dismissed: swipe up or ×, and it slides up and away (not into the Island).', 'Leaving the app mid-answer starts I3\'s Live Activity; coming back resumes here.'],
+    brand: 'Standard Payke glass and type; the mark with the four-colour Viewfinder ring is the only brand moment, as in the app today.',
+    visual: 'Bright glass sheet, 22 px top / 40–44 px bottom radius (concentric with the 55 pt display corner minus its 10 pt inset), 58 pt from the top so there is always clear space round the Island.',
+    motion: 'Drop and grow on --ios (.55 s), the same spring for shrink; dismiss is a slide up with fade. Reduced motion: cross-fades.',
+    feasibility: ['Plain SwiftUI: a top-aligned glass panel with safeAreaInset; no device-specific geometry, works with or without an Island and with other Live Activities showing.', 'HIG: does not draw attention to the Island; pairs with a real Live Activity for the background case.', 'Lowest risk of the five Island directions.'],
+    tradeoffs: ['Less spectacular than I1/I2; the Island story lives in I3 only.', 'Top content is far from the thumb on large phones: scrolling the answer needs a reach (mitigated: the sheet is short and swipe-up dismisses from anywhere).', 'Covering the photo assumes the product is in hand; for products seen on a friend\'s post (Not sure yet flow), the photo matters: keep the sheet shorter there.'],
+    strengths: 'Correct, robust, device-independent; keeps the facts visible; clean split of reading (top) and acting (bottom).',
+    weaknesses: 'Quiet; relies on I3 for anything Island-related; reach on large phones.',
+  },
+  mount(screen, ctl) {
+    const A = askBar(ctl, () => st, () => level);
+    const mk = h('span', { class: 'mk' }, h('img', { src: '/assets/icons/logo.svg', alt: '' }));
+    const label = h('span', {}), t = h('span', { class: 't' }), body = h('div', { class: 'body', 'aria-live': 'polite' });
+    let y0 = null;
+    const hang = h('div', { class: 'hang', onpointerdown: e => { if (!e.target.closest('button')) y0 = e.clientY; }, onpointerup: e => { if (y0 != null && y0 - e.clientY > 50) ctl.go('dismissed'); y0 = null; } },
+      h('div', { class: 'head' }, mk, label, t, h('button', { class: 'x', 'aria-label': 'Close', onclick: () => ctl.go('dismissed') }, '×')), body, h('div', { class: 'grab' }));
+    screen.append(hang, A.bar, A.kb);
+    (function loop() { requestAnimationFrame(loop); level += ((st === 'listening' ? voice() : 0) - level) * 0.25; })();
+    return s => {
+      st = s; A.sync(s);
+      const on = ['thinking', 'searching', 'responding', 'completed', 'followup', 'error'].includes(s);
+      hang.className = `hang s-${s} ${on ? 'on' : ''}`;
+      mk.classList.toggle('spin', ['thinking', 'searching', 'followup'].includes(s));
+      label.textContent = { thinking: C.q, followup: C.fq, searching: 'Reading 3 sources', responding: 'Payke', completed: 'Payke', error: 'Offline' }[s] || '';
+      t.textContent = { thinking: 'Thinking', followup: 'Thinking', searching: '2/3' }[s] || '';
+      ctl.app.classList.toggle('dim', ['responding', 'completed'].includes(s));
+      if (on) { const a = answerFor(s, { followed: ctl.followed, onChip: () => ctl.ask(true), onRetry: () => ctl.ask() }); if (s === 'searching' || s === 'error') a.querySelector('.kit-q')?.remove(); body.replaceChildren(a); }
+      if (s === 'dismissed') ctl.after(700, () => ctl.go('idle'));
+    };
+  },
+});
+</script></body></html>

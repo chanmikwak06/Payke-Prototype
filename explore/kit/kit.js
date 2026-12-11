@@ -133,3 +133,30 @@ export function answerFor(s, { onChip, onRetry, followed } = {}) {
     default: return h('div');
   }
 }
+
+/** The standard Payke ask bar + keyboard, for directions whose idea lives elsewhere (the Island ones).
+ *  Returns { bar, kb, sync(s) }; sync moves it with the keyboard and sets its words per state. */
+export function askBar(ctl, getSt, getLevel = () => 0) {
+  const input = h('input', { placeholder: 'Ask about this product', 'aria-label': 'Ask Payke',
+    onfocus: () => getSt() === 'idle' && ctl.go('activated'), oninput: () => ctl.state !== 'typing' && ctl.go('typing'),
+    onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) ctl.ask(ctl.state === 'completed'); } });
+  const bar = h('div', { class: 'kit-bar' }, mark(26, () => markState(getSt()), getLevel), input,
+    h('button', { class: 'kit-mic', 'aria-label': 'Speak', onclick: () => ctl.go(getSt() === 'listening' ? 'idle' : 'listening') }, h('img', { src: '/assets/icons/mic.svg', alt: '', width: 22 })));
+  const kb = h('div', { class: 'kit-kb', 'aria-hidden': 'true' });
+  let stop;
+  const sync = s => { stop?.(); const up = s === 'activated' || s === 'typing'; bar.classList.toggle('up', up); kb.classList.toggle('on', up);
+    const open = ['thinking', 'searching', 'responding', 'completed', 'followup', 'error'].includes(s);
+    if (s !== 'typing') input.value = '';
+    input.placeholder = { listening: 'Listening…', activated: 'Ask anything about Senka Perfect Whip' }[s] || (open ? 'Ask a follow-up' : 'Ask about this product');
+    if (s === 'typing' && document.activeElement !== input) stop = typeInto({ set textContent(v) { input.value = v; } }, C.q, 55);
+    if (!up) input.blur(); };
+  return { bar, kb, input, sync };
+}
+
+/** Morph the Island cut-out: w, h, r (radius), y (top), extra CSS. The real one is 126 × 37 at top 11. */
+export const ISLAND = { w: 126, h: 37, r: 18.5, y: 11 };
+export function islandTo(el, { w = 126, h: hh = 37, r = 18.5, y = 11, ...rest } = {}) {
+  Object.assign(el.style, { width: w + 'px', height: hh + 'px', marginLeft: -w / 2 + 'px', borderRadius: r + 'px', top: y + 'px', ...rest }); }
+
+/** The mark for black backgrounds (Island, Live Activity): white chevrons; .spin adds the Viewfinder's four colours chasing round. */
+export const islandMark = (size = 22) => h('span', { class: 'kit-imark', style: { width: size + 'px', height: size + 'px' } }, h('img', { src: '/assets/icons/logo.svg', alt: '' }));

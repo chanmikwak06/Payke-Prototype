@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/explore/kit/kit.css">
+<title>I1 · Slot</title>
+<style>
+/* I1 Slot: the Island is the slot Payke works in. Your question is pulled up into it, the Island works, and the answer
+   pours out of it as a card. Closing sucks the card back up the way it came. In-app only; see the HIG note. */
+.isl { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; opacity: 0; transition: opacity .25s; font: 500 13px/16px var(--sans); white-space: nowrap; }
+.isl.on { opacity: 1; transition-delay: .15s; }
+.isl .r { margin-left: auto; font: 500 12px/16px var(--mono); color: #bdbdbd; }
+.isl .bars { margin-left: auto; display: flex; gap: 3px; align-items: center; height: 20px; } .isl .bars i { width: 3px; border-radius: 2px; background: #F2CE47; }
+.isl .prog { position: absolute; left: 14px; right: 14px; bottom: 12px; height: 3px; border-radius: 2px; background: #333; overflow: hidden; }
+.isl .prog b { display: block; height: 100%; width: 0; background: #fff; transition: width 1.4s linear; }
+.isl.tall { align-items: flex-start; padding-top: 14px; flex-direction: column; gap: 4px; }
+.isl.tall .line { display: flex; gap: 10px; align-items: center; width: 100%; } .isl.tall .sub { font: 400 12px/16px var(--mono); color: #bdbdbd; padding-left: 32px; }
+/* the question chip flying up into the slot */
+.fly { position: absolute; left: 50%; bottom: 120px; z-index: 55; transform: translateX(-50%); padding: 10px 16px; border-radius: 20px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.12); font: 500 15px/20px var(--sans); white-space: nowrap; opacity: 0; pointer-events: none; }
+.fly.go { animation: i1-up .75s cubic-bezier(.55,0,.75,.2) both; }
+@keyframes i1-up { 0% { opacity: 1; } 70% { opacity: 1; transform: translate(-50%, -560px) scale(.5, .35); filter: blur(0); } 100% { opacity: 0; transform: translate(-50%, -712px) scale(.12, .05); filter: blur(2px); } }
+/* the answer card pours out of the slot (and is sucked back in) */
+.pour { position: absolute; left: 12px; right: 12px; top: 58px; z-index: 40; border-radius: 34px; padding: 22px; box-sizing: border-box; max-height: 640px; overflow: auto; scrollbar-width: none;
+  background: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.04); transform-origin: 50% -40px; transition: transform .6s cubic-bezier(.3,1.15,.4,1), clip-path .6s var(--ios), opacity .3s; clip-path: inset(0 0 0 0 round 34px); }
+.pour.in { transform: scale(.32, .04); clip-path: inset(0 30% 0 30% round 34px); opacity: 0; transition-timing-function: cubic-bezier(.6,0,.8,.3); }
+.pour .x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 16px; border: 0; background: var(--paper); cursor: pointer; }
+.kit-app.dim { filter: blur(3px) saturate(.8); transform: scale(.97); }
+.shake { animation: i1-shake .45s; } @keyframes i1-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@media (prefers-reduced-motion: reduce) { .fly.go { animation: none; } .pour { transition: opacity .2s; } .pour.in { transform: none; clip-path: none; } .shake { animation: none; } }
+</style></head>
+<body>
+<script type="module">
+import { boot, askBar, islandTo, islandMark, answerFor, voice, h, C } from '/explore/kit/kit.js';
+let st = 'idle', level = 0;
+boot({
+  id: 'I1', kind: 'island', title: 'Slot',
+  one: 'The Island is the slot Payke works in: your question is pulled up into it, the Island works, and the answer pours out of it as a card. Closing sucks the card back up the way it came.',
+  badge: [['inapp', 'In-app transition'], ['hig', 'Conflicts with HIG'], ['', 'Ref: R1 shred, R4 genie']],
+  meta: {
+    concept: 'Give Payke\'s work a physical place. The black Island is hardware the traveller already looks at; I1 treats it as the slot where the question goes in and the answer comes out, so the motion itself says "Payke is working on it, up there".',
+    purpose: 'Spatial continuity: where the answer came from is where it goes back to (R4). It frees the bottom of the screen during thinking (the product stays visible) and gives a strong, memorable signature moment for demos.',
+    ux: ['Idle → typing: the standard Payke bar at the bottom (no change to input).', 'Listening: the Island widens slightly with a level meter, so speaking feels "heard" at the top.', 'Thinking: the question chip is pulled up into the Island (genie), which widens to show the mark with the Viewfinder ring and "Thinking".', 'Searching: the Island grows taller and shows the source being read with a progress line.', 'Responding: the answer card pours down out of the Island. Completed: the Island shrinks back with a ✓; the card stays.', 'Follow-up: the new question flies up; the old card is sucked back in and the new one pours out.', 'Error: the Island shakes once and says Offline; the card says what still holds. Dismissed: the card is sucked back up into the Island.'],
+    brand: 'Black Island with white Payke chevrons and the four-colour Viewfinder ring (bold colour on black, as the HIG asks of Live Activities). The card below is Payke white with the standard answer type.',
+    visual: 'Pure black pill growing to 250 × 37 (thinking) and 360 × 84 (searching); the card is opaque white so the pour reads as material, not glass.',
+    motion: 'Island size on a slightly bouncy spring (.5 s); the chip\'s genie is .75 s ease-in (accelerates into the slot); the pour is .6 s with a small overshoot. Reduced motion: no genie, the card fades in under a still Island.',
+    feasibility: ['The app cannot draw into the real Dynamic Island. The effect is faked with a black shape drawn at the Island\'s exact frame (safe-area + 11 pt, 126 × 37 on 6.3" Pro), which breaks on other devices, in landscape, and when another app\'s Live Activity is showing.', 'HIG: "Don\'t add elements to your app that draw attention to the Dynamic Island." I1 does exactly that. App Review risk: low (no rule), design-quality risk: high.', 'Native pairing: if the answer takes longer than the screen session, the same story continues as a real Live Activity (see I3).'],
+    tradeoffs: ['Spectacular once, tiring the 20th time; motion must shorten after first use.', 'The top of a 6.3" screen is far from the thumb: the answer pours where reading is fine but follow-up tapping is far.', 'Breaks when a music or timer Live Activity already occupies the Island.'],
+    strengths: 'Most memorable; clear story of where work happens; product stays in view while thinking.',
+    weaknesses: 'Against the HIG; device-specific geometry; fragile with other Live Activities; reach.',
+  },
+  mount(screen, ctl) {
+    const A = askBar(ctl, () => st, () => level);
+    const isl = h('div', { class: 'isl' }); ctl.island.append(isl);
+    const fly = h('div', { class: 'fly' }, C.q);
+    const pour = h('div', { class: 'pour in', 'aria-live': 'polite' });
+    screen.append(pour, fly, A.bar, A.kb);
+    const bars = h('div', { class: 'bars' }, ...Array.from({ length: 7 }, () => h('i')));
+    (function loop() { requestAnimationFrame(loop); level += ((st === 'listening' ? voice() : 0) - level) * 0.25;
+      if (st === 'listening') [...bars.children].forEach((b, i) => b.style.height = (3 + level * 16 * (0.4 + 0.6 * Math.abs(Math.sin(performance.now() / 120 + i)))) + 'px'); })();
+    const fill = (s) => {
+      const m = islandMark(22); m.classList.toggle('spin', ['thinking', 'searching', 'followup'].includes(s));
+      const words = { thinking: 'Thinking', followup: 'Thinking', listening: 'Listening', completed: '', error: 'Offline' };
+      if (s === 'searching') { const p = h('div', { class: 'prog' }, h('b')); isl.replaceChildren(h('div', { class: 'line' }, m, h('span', {}, 'Reading the maker page')), h('div', { class: 'sub' }, 'senka.jp · 1 of 3'), p); setTimeout(() => p.firstChild.style.width = '100%', 30); }
+      else isl.replaceChildren(m, h('span', {}, words[s] || ''), s === 'listening' ? bars : s === 'completed' ? h('span', { class: 'r', style: { color: '#7fd08f' } }, '✓') : s === 'error' ? h('span', { class: 'r', style: { color: '#ff7a8a' } }, '!') : '');
+      isl.classList.toggle('tall', s === 'searching'); };
+    const showCard = s => pour.replaceChildren(answerFor(s, { followed: ctl.followed, onChip: () => ctl.ask(true), onRetry: () => ctl.ask() }), h('button', { class: 'x', 'aria-label': 'Close', onclick: () => ctl.go('dismissed') }, '×'));
+    return (s, prev) => {
+      st = s; A.sync(s);
+      const I = { listening: { w: 200 }, thinking: { w: 250 }, followup: { w: 250 }, searching: { w: 360, h: 84, r: 30 }, responding: { w: 160 }, completed: { w: 150 }, error: { w: 170 } }[s];
+      islandTo(ctl.island, I || {}); isl.classList.toggle('on', !!I); if (I) fill(s);
+      ctl.island.classList.remove('shake'); if (s === 'error') { void ctl.island.offsetWidth; ctl.island.classList.add('shake'); }
+      if (s === 'thinking' || s === 'followup') { fly.textContent = s === 'followup' ? C.fq : C.q; fly.classList.remove('go'); void fly.offsetWidth; fly.classList.add('go'); }
+      const cardOut = ['responding', 'completed', 'error'].includes(s);
+      if (cardOut) { showCard(s); pour.classList.remove('in'); } else pour.classList.add('in');
+      ctl.app.classList.toggle('dim', cardOut);
+      if (s === 'dismissed') ctl.after(800, () => ctl.go('idle'));
+    };
+  },
+});
+</script></body></html>

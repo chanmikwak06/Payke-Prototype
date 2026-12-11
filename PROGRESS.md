@@ -1,54 +1,57 @@
-# Build progress — Payke app (overnight run, Dec 9 2026)
+# PROGRESS — Payke expansion, audit & AI exploration (started 2026-12-11)
 
-Brief: /Users/chanmikwak/Downloads/Payke_Claude_Prompt.md (user approved everything inside this project; review at 10 AM Dec 9).
-Last updated: 2026-12-09 04:03 PST (a session updates this at every checkpoint; if it was updated < 40 min ago another session is active).
+This file is the progress log, task checklist and design decision record. A new session can resume from it alone.
+Last updated: 2026-12-11 02:30 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
 
-## Done
-- Splash plays the v4 frames on a canvas, cuts to S0a at 2 s; every launch opens on the splash (pushed).
-- 1–3: splash mark drawn at the Home mark's size/place; S0a glyphs start there; O6b chevrons land on the Home ink, then Home dissolves in (a7e3f5e).
-- 4: onboarding starts empty, Continue waits for an answer, glass options/chips/badges with a check (3b287db).
-- 5–6: P1 overview and P5/P5b Where to find simplified (db6f14d).
-- 7: dead ends removed: Back to Home in product/compare menus; Onboarding jump replays the survey (4ae164e).
-- 8, 10: whole-app review and flow test: fixed a stale Scan screen after a stalled transition, live products in the scan sheet, row consistency (7ba7641).
-- 9: product data system: server/ + docs/DATA_SOURCES.md; OFF, OBF, UPCitemdb, USDA verified live; JP/KR keyed sources wired, waiting for keys (2ba6b57).
+Previous run's log (Dec 9): `docs/PROGRESS-2026-12-09.md`.
 
-## Remaining
-Nothing from the brief. See "Needs your attention" below.
+## How to resume
+- Repo worktree: `/Users/chanmikwak/Desktop/desktop/payke-prototype/.claude/worktrees/payke-expansion-7a6234`, branch `claude/payke-expansion-7a6234`.
+- Saved state before this work: tag `saved-before-expansion` (commit dbf9995).
+- Preview: `python3 serve.py 4201` (4192 may be busy with `main`). Prototypes: http://localhost:4201/explore/
+- Pick the first unchecked item in the checklist, do it, tick it, add a log line, commit (`git add -A && git commit`). Never push.
 
-## Notes for the morning
+## User's answers (2026-12-11, before sleeping)
+1. Campaign / Model-Usage photos: use the maker's own official campaign or usage photos where they exist; otherwise mark the slot **missing** (no image generators, no paid APIs).
+2. Downloads: approved from official maker **and** retailer pages (e.g. Rakuten `tshop.r10s.jp`, Shopify CDNs), plain requests only — never spoof headers. Originals go to the CD5 Week 13 folder `Payke Product Photography/<Category>/<slug>/`.
+3. Shipping: **stay on this branch.** Commit, never push, never touch `main`.
+4. AI prototypes: separate pages in this repo under `explore/` (`explore/glass-01..05/`, `explore/island-01..05/`, overview + evaluation at `explore/index.html`). The working app's Payke AI stays untouched.
+5. "Run until the usage limit, and when it resets, run again until it hits the limit again." → a local scheduled task `payke-expansion-resume` restarts work from this file (see below).
 
-### Completed
-- Splash → onboarding → Home: the splash mark is drawn at the Home mark's exact size and place. The S0a glyphs start there. On Ready, the chevrons land on the Home mark before Home dissolves in.
-- Onboarding:
-  - Nothing is preselected.
-  - Continue waits for an answer.
-  - Options, chips and tiles use the Figma Liquid Glass styles with a check. There are no black buttons.
-- Product page (P1) is simpler: photo, name, price, a short summary and fact tiles. "For you" is a single row.
-- Where to find (P5/P5b): map with price pins, one glass card for the chosen store, and a short list of other stores sorted by price.
-- No dead ends: product and compare menus have Back to Home, and every screen has back or close.
-- Product data system for US, Korea and Japan:
-  - `server/` with merged sources and per-field provenance; it never invents data.
-  - Full write-up in `docs/DATA_SOURCES.md`.
-  - Run it with `node server/index.mjs`, then open http://localhost:4193.
-- The app uses the server when it's running:
-  - Unknown barcodes open a real product page from the open databases.
-  - Search shows "More from open product databases".
-  - Typed lookup accepts 12-digit US barcodes.
-  - On GitHub Pages it falls back to direct Open Food Facts / Open Beauty Facts, as before.
-- Tested every jump route, the scan, type, unknown → live product → save flow, and the onboarding gating. There are no console errors.
+## Standing rules
+Subscription only (no external providers / paid APIs / image generators / new tools / OmniRoute) · Figma `zilp3zDLqOjVf3hMqN6FdN` read-only · never commit `server/.env` · don't invent product data (unknown = empty) · keep the user's name and email private · AI mark direction in `src/mark.js` (Idle = Ticker, Thinking = Viewfinder) · don't overwrite approved products/photos · no major app redesign without approval.
 
-### Judgment calls (easy to change)
-- The Home mark size is the standard. The splash video's mark is scaled to ×0.825 to match it.
-- Returning users see splash → Home. Only a reset sends them through onboarding again.
-- Store photos were removed from P5 to cut noise. Store prices and stock are still simulated, and the screen says so.
-- "Back to Home" uses the Payke logo icon, because the icon set has no house icon.
-- Product rows always show size and price; Tsujiri used to show "Powder".
+## Tools
+- `tools/frame.js` — `osascript -l JavaScript tools/frame.js <in> <out.png> [nocut]`: macOS Vision cutout (on-device) + Payke framing (transparent 900×900, product 78.6% high, max 60% wide). `swiftc` does not work on this Mac (SDK mismatch).
 
-### Needs your attention
-- Keys to create, all free (steps in docs/DATA_SOURCES.md): USDA (`FDC_API_KEY`), Yahoo! JAPAN (`YAHOO_JP_CLIENT_ID`), Rakuten (`RAKUTEN_APP_ID` + `RAKUTEN_ACCESS_KEY`), Naver (`NAVER_CLIENT_ID` + `NAVER_CLIENT_SECRET`), MFDS (`MFDS_KEY`).
-  - Put them in `server/.env`, then run `node server/check-live.mjs`.
-  - Those five adapters are written but **not verified** until the keys exist.
-- Go-UPC is paid (from $74.95/month) and is left off. Only add it if you approve the cost.
-- Data quality: the open databases are community data, and some entries are in other languages (e.g. Shin Ramyun's categories are in Spanish). Live pages are labelled "not checked by Payke".
-- The live data only works where the server runs. To have it on the phone or GitHub Pages, the server needs hosting (any Node host). Then add the `payke-api` meta tag, as described in the docs.
-- Animations couldn't be judged visually overnight: with the display off, the browser froze them. Transitions are worth a look on a real device.
+## Checklist
+### 1 · Inspect & set up
+- [x] Read guideline v1.0.0, manifest, app code, design tokens, mark.js, ai.js
+- [x] Tracker + resume task
+### 2 · Products
+- [ ] Missing front photos: KATE Lip Monster 05, Excel SR03, Shiseido curler 213, Shu Uemura Hard Formula 02, ROYCE Nama Au Lait, Jaga Pokkuru, Sugar Butter Tree, KitKat Uji Matcha, BOSS Rainbow Mountain
+- [ ] Thin overviews: KATE, Excel, Shiseido curler, Shu Uemura, Royce, KitKat
+- [ ] Campaign + usage photos from makers for the 32 collection products (else mark missing)
+- [ ] New products (each researched on maker pages): Skincare, Cosmetics, Souvenirs, Drinks
+### 3–4 · Audit & fixes
+- [ ] Walk every flow (onboarding, home, search, scan, product, AI, compare, saved, coupons, recent, profile); log findings below
+- [ ] Fix clear bugs / inconsistencies (no redesign)
+### 5–7 · AI directions (explore/)
+- [ ] Shared prototype kit (phone frame, state scrubber, tokens, mark)
+- [ ] Liquid Glass 01–05
+- [ ] Dynamic Island 01–05 (with HIG / Live Activities research notes)
+- [ ] Test every state in each, refine
+### 8 · Evaluation
+- [ ] explore/index.html: ten directions, scored, recommendation
+
+## Log
+- 02:30 Asked the four questions; answers above. Old PROGRESS moved to docs/. Built `tools/frame.js`.
+
+## Design decisions
+(added as made)
+
+## Audit findings
+(added as found)
+
+## Photo status per product
+(added as sourced: slug · front · campaign · usage · source URLs)

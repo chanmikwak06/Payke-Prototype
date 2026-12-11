@@ -1,4 +1,4 @@
-// 07 · Payke AI — ask about this product (Figma 619:24114): A0 Thinking, A1 Answer with sources, A1 · Menu.
+// 07 · Payke AI — ask about this product (Figma 619:24114): A0 Thinking, A1 Answer, A1 · Menu.
 // Answers come from Payke AI (a Claude model via the Payke server), or the built-in rules when it can't be reached.
 import { html, useState, useEffect, useLayoutEffect, useMemo, useRef, sleep, asset } from '../lib.js';
 import { useApp } from '../store.js';
@@ -34,7 +34,7 @@ export function Ask({ params }) {
     return () => { on = false; };
   }, [params.q, p.id]);
   const follow = q => app.replace('ask', { id: p.id, q });
-  const copy = async () => { if (!answer) return; const t = [params.q, answer.lead, ...(answer.points || []).map(x => `${x.h}: ${x.body}`), ...(answer.steps || []), `Sources: ${answer.sources.join(', ')}`].join('\n');
+  const copy = async () => { if (!answer) return; const t = [params.q, answer.lead, ...(answer.points || []).map(x => `${x.h}: ${x.body}`), ...(answer.steps || [])].join('\n');
     try { await navigator.clipboard.writeText(t); app.say('Answer copied'); } catch { app.say('Copy isn’t available here'); } };
 
   if (offline) return html`<${Screen} label="Offline"><${TopBar} center=${html`<${Chip} p=${p} />`} />
@@ -66,7 +66,6 @@ export function Ask({ params }) {
           onClick=${() => (q === 'Ask staff' ? app.push('staff', { id: p.id }) : /^Where can I find/.test(q) ? app.push('where', { id: p.id }) : /^Show /.test(q) ? app.push('results', { q }) : follow(q))}>${q}</button>`)}</div>
       </div>
     </div>
-    <div class="bottom-fade" style=${{ opacity: on ? 1 : 0, transition: `opacity ${SA}` }}></div>
     <div class="askbar-layer" inert=${on ? null : ''} style=${{ position: 'absolute', inset: 0, zIndex: 10, ...fade(24), pointerEvents: 'none' }}>
       <${AskBar} placeholder="Ask a follow-up" trailing="more" onTrailing=${() => setMenu(true)} onAsk=${follow} /></div>
     ${menu && html`<${Menu} onClose=${() => setMenu(false)} items=${[{ icon: 'copy', label: 'Copy answer', onClick: copy }, { icon: 'flag', label: 'Report a problem', onClick: () => app.say('Thanks · report noted (simulated)') }]} />`}

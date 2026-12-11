@@ -156,17 +156,14 @@ img { display: block; max-width: 100%; }
 :is(.topbar, .topbar-wrap) + .body .tabs { top: calc(52px + var(--safe-top)); }
 .status-bar { z-index: 6; }
 .topbar::after { content: ''; position: absolute; left: 0; right: 0; top: -120px; bottom: 36px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .2s;
-  background: linear-gradient(var(--white) calc(100% - 28px), rgba(255,255,255,0));  /* solid behind the status bar, so nothing peeks at the screen's top edge */
-  -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);
+  background: var(--glass-fill-off); -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);  /* liquid glass: content shows through, blurred */
   -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .topbar.glassy::after { opacity: 1; }
-/* Home's header holds the title: solid behind it, then the same glass fades out just below. Reaches above the header so no sliver of content shows over it. */
+/* Home's header holds the title: flat white behind it (no blur), fading out just below. Reaches above the header so no sliver of content shows over it. */
 .glass-head { z-index: 5; }
 .glass-head + .body { margin-top: -62px; padding-top: 62px; }  /* the Home header's height */
 .glass-head::before { content: ''; position: absolute; left: 0; right: 0; top: -120px; bottom: -24px; z-index: -1; pointer-events: none;
-  background: linear-gradient(var(--white) calc(100% - 24px), rgba(255,255,255,0));
-  -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+  background: linear-gradient(var(--white) calc(100% - 24px), rgba(255,255,255,0)); }
 .topbar.fade.glassy::before { opacity: 0; }
 .body.no-pad-b { padding-bottom: 24px; }
 .footer { flex: none; padding: 12px var(--gutter) calc(var(--safe-bottom) + 8px); display: grid; gap: 12px; background: linear-gradient(to top, #fff 70%, rgba(255,255,255,0)); position: relative; z-index: 4; }
@@ -257,7 +254,6 @@ img { display: block; max-width: 100%; }
 .stack-v { display: grid; gap: 12px; }
 .center-col { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .sources { margin: 0; font: 500 12px/16px var(--mono); letter-spacing: .02em; text-transform: uppercase; color: #6b6b6b; }
-.sources.byline { font-size: 10px; line-height: 14px; color: #767676; }  /* who wrote the answer; #767676 is the lightest gray that keeps AA contrast */
 .fade-up { animation: fade-up .6s var(--resolve) both; }
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } }
 .stagger > * { animation: fade-up .6s var(--resolve) both; }

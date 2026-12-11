@@ -28,7 +28,6 @@ export function Saved({ params }) {
           ${rs.map(r => { const p = byId(r.id); return p && html`<${ProductRow} key=${r.id + r.at} p=${p} sub=${r.how} meta=${clock(r.at)} onClick=${() => app.push('product', { id: p.id })} />`; })}</div>`)}
       </div>
     </div>
-    <div class="bottom-fade"></div>
     <${AskBar} placeholder=${items.length ? 'Ask about your list' : 'Ask Payke anything'} onAsk=${q => app.push('results', { q, focus: items.length ? items.map(p => p.id) : undefined })} />
   </${Screen}>`;
 }

@@ -57,27 +57,24 @@ export function Product({ params }) {
           ${more && html`<div class="editorial">${shotsFor(p).map(sh => html`<figure key=${sh.src}>
             <div class=${`shot ${sh.kind}${sh.edge ? ' edge' : ''}`}><img src=${asset(sh.src)} alt=${`${sh.title}: ${sh.text}`} loading="lazy" style=${{ filter: sh.tone, objectPosition: sh.pos }} /></div>
             <figcaption><b>${sh.title}</b>${sh.text}</figcaption></figure>`)}
-            <p class="note" style=${{ marginTop: 0 }}>${SHOT_NOTES[p.id] || 'First photo: the real product placed in an AI-made scene · others made with AI'}</p></div>`}
-          ${p.live && html`<p class="note">From ${p.sources.map(s => s.name).join(' · ')} · not checked by Payke</p>`}`}
+            <p class="note" style=${{ marginTop: 0 }}>${SHOT_NOTES[p.id] || 'First photo: the real product placed in an AI-made scene · others made with AI'}</p></div>`}`}
         ${tab === 'ingredients' && (p.ingredients ? html`<p class="lead">${p.ingredients.length} key ingredients, checked against your alerts</p>
           <div style=${{ marginTop: 8 }}>${p.ingredients.map(i => { const mine = i.alert && app.profile.alerts.includes(i.alert);
-            return html`<div key=${i.name} class="ing"><span><b>${i.name}</b>${i.role && html`<small>${i.role}</small>`}</span>${mine && html`<em>Your alert</em>`}</div>`; })}</div>
-          <p class="note">${p.ingredientsSource}</p>`
+            return html`<div key=${i.name} class="ing"><span><b>${i.name}</b>${i.role && html`<small>${i.role}</small>`}</span>${mine && html`<em>Your alert</em>`}</div>`; })}</div>`
           : html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed. Payke never fills gaps with guesses; ask staff or check the box.</p>`)}
-        ${tab === 'how' && !p.howTo.length && html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed in the sources. Check the package, or ask staff.</p>`}
+        ${tab === 'how' && !p.howTo.length && html`<p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>Not listed yet. Check the package, or ask staff.</p>`}
         ${tab === 'how' && p.howTo.length > 0 && html`<p class="lead">${p.howKind === 'tips' ? `${p.howTo.length} tips` : `${p.howTo.length} steps, from the package directions`}</p>
-          <ol class="steps">${p.howTo.map((s, i) => html`<li key=${s}><span>${i + 1}</span>${s}</li>`)}</ol>
-          <p class="note">${p.howToSource}</p>`}
+          <ol class="steps">${p.howTo.map((s, i) => html`<li key=${s}><span>${i + 1}</span>${s}</li>`)}</ol>`}
       </div>
       ${hits.length > 0 && html`<p class="sources" style=${{ marginTop: 36 }}>For you</p>
         <button class="btn glass press" style=${{ marginTop: 8, justifyContent: 'flex-start', gap: 10, padding: '0 16px 0 14px' }} onClick=${() => app.push('results', { q: `${alertLabel(hits[0])}-free ${p.type.toLowerCase()}` })}>
           <${Icon} name="logo" size=${24} /><span style=${{ flex: 1, textAlign: 'left' }}>${alertLabel(hits[0])}-free ${plural(p.type.toLowerCase())}</span><${Icon} name="chevR" size=${20} /></button>`}
       ${pairs.length > 0 && html`<p class="sources" style=${{ marginTop: 36 }}>More for you</p>
-        <div style=${{ display: 'flex', gap: 12, padding: '8px 0', marginTop: 8 }}>${pairs.map(q => html`<button key=${q.id} class="press" style=${{ width: 110, flex: 'none', textAlign: 'left' }} onClick=${() => app.push('product', { id: q.id })}>
-          <span class="thumb" style=${{ width: 110, height: 110, borderRadius: 20 }}><img src=${asset(q.image)} alt="" style=${{ width: 90, height: 90 }} /></span>
-          <span style=${{ display: 'block', marginTop: 12, font: '400 13px/18px var(--sans)', color: 'var(--ink)' }}>${q.name}</span></button>`)}</div>`}
+        <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, alignItems: 'start', padding: '8px 0', marginTop: 8 }}>${pairs.map(q => html`<button key=${q.id} class="press" style=${{ display: 'grid', alignContent: 'start', gap: 2, minWidth: 0, textAlign: 'left' }} onClick=${() => app.push('product', { id: q.id })}>
+          <span class="thumb" style=${{ width: '100%', height: 'auto', aspectRatio: '1', borderRadius: 20, marginBottom: 8 }}><img src=${asset(q.image)} alt="" style=${{ width: '82%', height: '82%' }} /></span>
+          <span style=${{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 36, font: '500 13px/18px var(--sans)', color: 'var(--ink)' }}>${q.name}</span>
+          <span class="t-mono" style=${{ fontSize: 12, lineHeight: '16px' }}>${q.price ? `≈ ${yen(q.price)}` : q.size}</span></button>`)}</div>`}
     </div>
-    <div class="bottom-fade"></div>
     <${AskBar} placeholder="Ask about this product" onAsk=${askAbout} trailing="more" onTrailing=${() => setMenu(true)} />
     ${menu && html`<${Menu} onClose=${() => setMenu(false)} items=${[
       { icon: app.isSaved(p.id) ? 'bookmarkFill' : 'bookmark', label: app.isSaved(p.id) ? 'Saved' : 'Save', onClick: () => app.toggleSave(p.id) },
@@ -162,7 +159,6 @@ export function Staff({ params }) {
         style=${{ height: 64, borderRadius: 24, padding: '0 20px', textAlign: 'left', display: 'grid', alignContent: 'center', gap: 2 }}>
         <span style=${{ font: '500 16px/19px var(--sans)', color: 'var(--ink)' }}>${q.en}</span><span lang="ja" style=${{ ...JA_STYLE }}>${q.ja}</span></button>`)}</div>
     </div>
-    <div class="bottom-fade"></div>
     <${AskBar} placeholder="Type your own question" trailing=${null} onAsk=${q => app.push('staff-show', { id: p.id, en: q, ja: null })} />
   </${Screen}>`;
 }

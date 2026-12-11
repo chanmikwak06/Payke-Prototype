@@ -195,12 +195,12 @@ export function ScanUnknown({ params }) {
     <div class="body">
       <p class="sources" style=${{ marginTop: 12 }}>Barcode ${params.code}</p>
       <h1 class="t-title" style=${{ margin: '6px 0 10px' }}>This barcode isn’t in Payke yet</h1>
-      <p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>${hit ? 'But the open product databases know it. Their details aren’t checked by Payke yet.' : 'The front of the pack usually tells us more than the number. Try one of these:'}</p>
-      ${hit === undefined && html`<p class="t-mono" style=${{ marginTop: 14, fontSize: 11 }}>Checking open product databases…</p>`}
-      ${hit === null && app.online && html`<p class="t-mono" style=${{ marginTop: 14, fontSize: 11 }}>Not in the open product databases either.</p>`}
+      <p style=${{ margin: 0, font: '400 14px/22px var(--sans)', color: 'var(--graphite)' }}>${hit ? 'But we found a match:' : 'The front of the pack usually tells us more than the number. Try one of these:'}</p>
+      ${hit === undefined && html`<p class="t-mono" style=${{ marginTop: 14, fontSize: 11 }}>Looking it up…</p>`}
+      ${hit === null && app.online && html`<p class="t-mono" style=${{ marginTop: 14, fontSize: 11 }}>No match found either.</p>`}
       ${hit && html`<div class="glass fade-up" style=${{ marginTop: 16, borderRadius: 18, padding: 12, display: 'flex', gap: 12, alignItems: 'center' }}>
         ${hit.image && html`<${Thumb} p=${{ image: hit.image }} size=${48} />`}<div style=${{ minWidth: 0 }}><p class="t-body" style=${{ fontSize: 15 }}>${hit.name || 'Unnamed product'}</p>
-        <p class="t-small" style=${{ fontSize: 12 }}>${[hit.brand, hit.size].filter(Boolean).join(' · ')}</p><p class="sources">Found in ${hit.source} · not checked by Payke</p></div></div>
+        <p class="t-small" style=${{ fontSize: 12 }}>${[hit.brand, hit.size].filter(Boolean).join(' · ')}</p></div></div>
         ${live && html`<div style=${{ marginTop: 12 }}><${Button} onClick=${() => { app.addRecent(live.id, 'Scanned · open databases'); app.push('product', { id: live.id }); }}>Open what we found</${Button}></div>`}`}
       <div style=${{ marginTop: 20 }}>
         <${ListRow} icon="camera" label="Take a photo of the front" onClick=${() => app.push('scan', { mode: 'photo' })} />

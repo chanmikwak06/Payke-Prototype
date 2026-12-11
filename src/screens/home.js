@@ -3,7 +3,8 @@
 import { html, useState, useRef, useEffect, sleep, yen, asset } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, GlassIcon, Button, PaykeMark, AskBar, Icon, ProductRow, Pills, Sheet, TopBar, Marquee } from '../components.js';
-import { CATEGORIES, PRODUCTS, COUPONS, STORES, USD_RATE, byId } from '../data/products.js';
+import { CATEGORIES, PRODUCTS, COUPONS, STORES, USD_RATE, ALERTS, byId, prioritiesOf } from '../data/products.js';
+import { hitAlerts } from './product.js';
 import { listen } from '../services/device.js';
 import { smartAsk, shownIn } from '../services/ai.js';
 
@@ -59,15 +60,30 @@ function Coupon({ c, onClick, w = 264 }) {
 }
 
 // Shared by the home sections and their full lists.
+// For you: ranked from this traveler's own answers and activity.
+function forYou(app) {
+  const { profile } = app, { interests, alerts, city } = profile, prio = prioritiesOf(profile);
+  const cat = id => CATEGORIES.find(c => c.id === id)?.label, alert = id => ALERTS.find(a => a.id === id)?.label.toLowerCase();
+  const seen = app.recent.map(r => byId(r.id)).filter(Boolean);
+  const picks = PRODUCTS.map((p, i) => {
+    const hits = hitAlerts(p, profile), viewed = seen.some(q => q.id === p.id), liked = interests.includes(p.category);
+    const like = !viewed && seen.find(q => q.category === p.category);
+    const gentle = !(p.contains || []).some(a => a === 'fragrance' || a === 'alcohol');
+    const often = new Set(seen.filter(q => q.category === p.category).map(q => q.id)).size >= 2;
+    const score = (liked ? 3 : 0) + (like ? 2 : 0) + (often ? 1 : 0) + (prio.includes('gentle') && gentle ? 1 : 0) - (viewed ? 1 : 0) - (hits.length ? 5 : 0);
+    return { p, i, score };
+  }).sort((a, b) => b.score - a.score || (prio.includes('value') ? a.p.price - b.p.price : a.i - b.i));
+  const mine = interests.filter(i => PRODUCTS.some(p => p.category === i)).map(cat); // only interests that actually have picks
+  const note = [mine.length ? `Based on ${mine.join(' · ')}` : seen.length ? 'Based on what you viewed' : 'Popular with travelers',
+    city && `in ${city}`, alerts.length && `· avoiding ${alerts.map(alert).join(', ')}`, prio.includes('value') && '· best value first'].filter(Boolean).join(' ');
+  return { ranked: picks.map(x => x.p), note };
+}
+
 function lists(app, cat) {
-  const { interests } = app.profile;
-  const mine = interests.length ? interests : CATEGORIES.map(c => c.id);
-  const ranked = [...PRODUCTS.filter(p => mine.includes(p.category)), ...PRODUCTS.filter(p => !mine.includes(p.category))];
-  const why = interests.filter(i => ranked.some(p => p.category === i)).map(i => CATEGORIES.find(c => c.id === i)?.label).join(' · '); // only interests that actually have picks
+  const F = forYou(app);
   const explore = PRODUCTS.filter(p => cat === 'all' || p.category === cat);
   return {
-    ranked, forYouNote: why ? `Based on ${why}` : 'Popular with travelers', explore,
-    exploreNote: `${explore.length} ${explore.length === 1 ? 'product' : 'products'}`,
+    ranked: F.ranked, forYouNote: F.note, explore,
     couponNote: `${COUPONS.length} offers near you`,
     cats: [{ id: 'all', label: 'All' }, ...CATEGORIES.filter(c => PRODUCTS.some(p => p.category === c.id))],
   };
@@ -86,12 +102,12 @@ function Discover({ app, open, setCoupon }) {
     <${Section} title="Coupons" note=${L.couponNote} onOpen=${() => more('coupons')}>
       <div class="pills" style=${{ gap: 12 }}>${COUPONS.map(c => html`<${Coupon} key=${c.id} c=${c} onClick=${() => setCoupon(c)} />`)}</div></${Section}>
 
-    <${Section} title="Explore products" note=${L.exploreNote} onOpen=${() => more('explore')}>
+    <${Section} title="Explore products" onOpen=${() => more('explore')}>
       <${Pills} items=${L.cats} value=${cat} onChange=${setCat} />
       <${Grid} ps=${L.explore} open=${open} how="Opened from Explore" /></${Section}>
 
     ${recent.length > 0 && html`<${Section} title="Recently viewed" onOpen=${() => app.push('saved', { tab: 'recent' })}>
-      <div>${recent.map(([r, p]) => html`<${ProductRow} key=${r.id} p=${p} meta=${r.how} onClick=${() => open(p.id, 'Opened from Recent')} />`)}</div></${Section}>`}
+      <div>${recent.map(([r, p]) => html`<${ProductRow} key=${r.id} p=${p} meta=${p.price ? `≈ ${yen(p.price)}` : p.size} onClick=${() => open(p.id, 'Opened from Recent')} />`)}</div></${Section}>`}
   </div>`;
 }
 

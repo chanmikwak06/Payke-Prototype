@@ -75,7 +75,7 @@ export function toLocal(m) {
     category: CATEGORY.find(([re]) => re.test(cats))?.[1] || 'other', type, sub: type, size: m.size || '',
     price: m.prices?.JPY?.median || null, priceNote: m.prices?.JPY ? `median of ${m.prices.JPY.count} listings` : null,
     image: m.images?.[0] || null,
-    summary: [m.brand && `${type} by ${m.brand}.`, `From ${m.sources.map(s => s.name).join(', ')}.`].filter(Boolean).join(' '),
+    summary: m.brand ? `${type} by ${m.brand}.` : `${type}.`,
     glance: [['Brand', m.brand], ['Size', m.size], n?.energyKcal != null && ['Energy', `${Math.round(n.energyKcal)} kcal / ${n.per}`], n?.sugars != null && ['Sugars', `${n.sugars} g / ${n.per}`], ['Barcode', m.code]]
       .filter(x => x && x[1]),
     tags: [m.brand, m.size].filter(Boolean),

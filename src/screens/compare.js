@@ -108,7 +108,6 @@ export function CompareView() {
       ${rows.map(r => html`<div key=${r.label} style=${{ marginTop: 40 }}><p class="sources">${r.label}</p>
         <div style=${{ ...cols, marginTop: 12 }}>${r.cells.map((c, i) => cell(r, c, i))}</div></div>`)}
     </div>
-    <div class="bottom-fade"></div>
     <${AskBar} placeholder=${`Ask about these ${word}`} trailing="more" onTrailing=${() => setMenu(true)}
       onAsk=${q => app.push('results', { q, focus: ps.map(p => p.id), label: `Compare · ${n} ${data.kind}` })} />
     ${menu && html`<${Menu} onClose=${() => setMenu(false)} items=${[{ icon: 'share', label: 'Share', onClick: share }, { icon: 'trash', label: 'Remove a product', onClick: () => setRemove(true) }, { icon: 'logo', label: 'Back to Home', onClick: () => app.reset('home') }]} />`}

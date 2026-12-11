@@ -1,5 +1,5 @@
 // 02 · Search & Discovery (Figma 619:22662): Q1 Results — All, Q2 filtered, Q3 Possible match, Q4 Not sure yet.
-// A question gets an answer, not a feed: Payke repeats your words, says why each product fits, and shows sources.
+// A question gets an answer, not a feed: Payke repeats your words, and says why each product fits.
 import { html, useState, useMemo, useEffect, asset } from '../lib.js';
 import { useApp } from '../store.js';
 import { Screen, TopBar, GlassIcon, ProductRow, Pills, Button, AskBar, Icon, priceMeta, Thumb } from '../components.js';
@@ -15,7 +15,6 @@ const Question = ({ children }) => html`<div style=${{ display: 'flex', gap: 10,
 // One card per Payke AI recommendation, labelled by how far Payke can vouch for it (see server/ai.mjs ground()):
 // Payke's checked product · open-database match (opens its real page) · Claude's pick, not verified (opens a page
 // built from the recommendation alone).
-const SRC = { off: 'Open Food Facts', obf: 'Open Beauty Facts', upcitemdb: 'UPCitemdb', usda: 'USDA', yahoojp: 'Yahoo! JAPAN Shopping' };
 export function RecCard({ it }) {
   const app = useApp(); const [busy, setBusy] = useState(false);
   const open = (id, how) => { app.addRecent(id, how); app.push('product', { id }); };
@@ -31,7 +30,7 @@ export function RecCard({ it }) {
   const brandWords = it.brand.toLowerCase().replace(/\(.*\)/, '').split(/\s+/).filter(w => w.length > 2);
   const name = brandWords.length && !brandWords.some(w => it.name.toLowerCase().includes(w)) ? `${it.brand.replace(/ \(.*\)$/, '')} ${it.name}` : it.name;
   return html`<div style=${{ opacity: busy ? 0.5 : 1 }}><${ProductRow} p=${{ name, image: it.live?.image || it.photo?.url }} sub=${it.why}
-    meta=${it.source === 'db' ? `${SRC[it.live.source] || it.live.source} · not checked` : (it.pending ? 'Payke AI pick · checking…' : 'Payke AI pick · not verified')} note=${it.check || null}
+    meta=${it.pending ? 'Checking…' : ''} note=${it.check || null}
     onClick=${() => (it.source === 'db' ? openLive() : open(aiProduct({ ...it, name }).id, 'Recommended by Payke AI'))} /></div>`;
 }
 
@@ -59,8 +58,6 @@ export function Results({ params }) {
   const [filter, setFilter] = useState('all');
   const followUp = q => app.replace('results', { q, n: Date.now() }); // n: asking the same words again (a retry) still re-asks
   // Shown only for the built-in rules, when the model can't be reached.
-  const byline = r => (r.engine === 'rules' ? `${r.aiError ? 'Payke AI is unavailable · built-in answer' : 'Built-in answer'}${r.sources?.length ? ' · ' + r.sources.join(' · ') : ''}`
-    : `Written by Payke AI${r.sources?.length ? ' · from ' + r.sources.join(' · ') : ''}`);
   const open = (id, how = 'Opened from a search') => { app.addRecent(id, how); app.push('product', { id }); };
   // Beyond Payke's own list: matching products from the open databases, via the Payke server (when it is running).
   const [more, setMore] = useState(null); const [opening, setOpening] = useState(null);
@@ -84,7 +81,7 @@ export function Results({ params }) {
     const shown = items.filter(it => filter === 'all' || catOf(it) === filter);
     body = html`<div class="fade-up">
       <p class="t-sub" style=${{ marginTop: 16, lineHeight: '22px' }}>${res.summary}</p>
-      ${res.engine === 'rules' ? html`<p class="sources byline" style=${{ margin: '8px 0 20px' }}>${byline(res)}</p>` : html`<div style=${{ height: 20 }}></div>`}  ${/* only when Payke AI couldn't answer; each card still says how far Payke vouches for it */''}
+      <div style=${{ height: 20 }}></div>
       ${cats.length > 2 && html`<${Pills} items=${cats} value=${filter} onChange=${setFilter} />`}
       <div class="stagger" key=${filter} style=${{ marginTop: 12 }}>${shown.map(it => html`<${RecCard} key=${it.id || it.name} it=${it} />`)}</div></div>`;
   } else if (res.kind === 'possible') { // Q3 · Possible match (619:22715)
@@ -111,14 +108,13 @@ export function Results({ params }) {
   return html`<${Screen} label="Search results">
     <${TopBar} fade right=${html`<${GlassIcon} icon="bookmark" label="Saved" onClick=${() => app.push('saved')} />`} />
     <div class="body"><${Question}>${params.q}</${Question}>${body}
-      ${moreList?.length > 0 && html`<p class="sources" style=${{ marginTop: 32 }}>More from open product databases · not checked by Payke</p>
+      ${moreList?.length > 0 && html`<p class="sources" style=${{ marginTop: 32 }}>More products</p>
         <div style=${{ marginTop: 4 }}>${moreList.slice(0, 5).map(x => html`<button key=${x.code} class="prow press" onClick=${() => openLive(x)} style=${{ opacity: opening && opening !== x.code ? 0.5 : 1 }}>
           <${Thumb} p=${{ image: x.image }} /><span style=${{ flex: 1, minWidth: 0, textAlign: 'left' }}><span style=${{ display: 'block', font: '500 16px/20px var(--sans)' }}>${x.name}</span>
-          ${x.why && html`<span class="t-small" style=${{ display: 'block' }}>${x.why}</span>`}<span style=${{ display: 'block', marginTop: 2, font: '400 12px/16px var(--mono)', color: '#6b6b6b', textTransform: 'uppercase' }}>${[x.brand, x.size].filter(Boolean).join(' · ') || x.source}</span></span>
+          ${x.why && html`<span class="t-small" style=${{ display: 'block' }}>${x.why}</span>`}<span style=${{ display: 'block', marginTop: 2, font: '400 12px/16px var(--mono)', color: '#6b6b6b', textTransform: 'uppercase' }}>${[x.brand, x.size].filter(Boolean).join(' · ')}</span></span>
           ${opening === x.code ? html`<span class="t-mono" style=${{ fontSize: 11 }}>Loading…</span>` : html`<${Icon} name="chevR" size=${20} />`}</button>`)}</div>`}
       ${res?.next?.length > 0 && html`<p class="sources" style=${{ marginTop: 32 }}>Try next</p>
         <div style=${{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, marginTop: 8 }}>${res.next.map(q => html`<button key=${q} class="glass press" style=${{ minHeight: 44, borderRadius: 22, padding: '11px 18px', textAlign: 'left', font: '500 16px/22px var(--sans)', color: 'var(--ink)' }} onClick=${() => followUp(q)}>${q}</button>`)}</div>`}</div>
-    <div class="bottom-fade"></div>
     <${AskBar} placeholder="Ask a follow-up" onAsk=${followUp} />
   </${Screen}>`;
 }

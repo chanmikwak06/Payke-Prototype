@@ -222,7 +222,8 @@ export const PRODUCTS = [
 ];
 
 // Products found live through the Payke server (services/catalog.js), kept on this device so Saved and Recent can reopen them.
-const LIVE = new Map((() => { try { return JSON.parse(localStorage.getItem('payke.live') || '[]').filter(([, p]) => p?.tags); } catch { return []; } })()); // drop entries saved before tags existed
+const LIVE = new Map((() => { try { return JSON.parse(localStorage.getItem('payke.live') || '[]').filter(([, p]) => p?.tags)
+  .map(([id, p]) => [id, { ...p, summary: p.summary?.replace(/\s*From [^.]*\.$/, '') }]); } catch { return []; } })()); // drop entries saved before tags existed; older ones named their source in the summary
 export function registerLive(p) {
   LIVE.set(p.id, p);
   try { localStorage.setItem('payke.live', JSON.stringify([...LIVE].slice(-50))); } catch { /* storage full or blocked */ }

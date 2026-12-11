@@ -65,7 +65,7 @@ function forYou(app) {
   const { profile } = app, { interests, alerts, city } = profile, prio = prioritiesOf(profile);
   const cat = id => CATEGORIES.find(c => c.id === id)?.label, alert = id => ALERTS.find(a => a.id === id)?.label.toLowerCase();
   const seen = app.recent.map(r => byId(r.id)).filter(Boolean);
-  const picks = PRODUCTS.map((p, i) => {
+  const picks = PRODUCTS.filter(p => p.image).map((p, i) => { // products still waiting for photos stay in Explore only
     const hits = hitAlerts(p, profile), viewed = seen.some(q => q.id === p.id), liked = interests.includes(p.category);
     const like = !viewed && seen.find(q => q.category === p.category);
     const gentle = !(p.contains || []).some(a => a === 'fragrance' || a === 'alcohol');

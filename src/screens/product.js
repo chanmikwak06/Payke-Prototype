@@ -39,14 +39,14 @@ export function Product({ params }) {
   return html`<${Screen} label=${p.name}>
     <${TopBar} fade />
     <div class="body" ref=${scroller}>
-      <div class="fade-up shot hero">${p.image ? html`<img src=${asset(p.image)} alt=${p.name} style=${{ transform: 'scale(.88)' }} />` : html`<p class="sources">No photo in the sources yet</p>`}</div>
+      <div class="fade-up shot hero">${p.image ? html`<img src=${asset(p.image)} alt=${p.name} style=${{ transform: 'scale(.88)' }} />` : html`<p class="sources">Photo coming soon</p>`}</div>
       <div style=${{ position: 'relative', marginTop: 20, paddingRight: 54 }}>
         <h1 class="t-title" style=${{ fontSize: 28, lineHeight: '34px', letterSpacing: '-0.5px' }}>${p.name}</h1>
         <p lang="ja" style=${{ ...mono13, marginTop: 4, fontFamily: '"Noto Sans JP", var(--sans)' }}>${p.nameJa}</p>
         <p style=${{ margin: '12px 0 0', display: 'flex', alignItems: 'baseline', gap: 8 }}>${p.price
           ? html`<span style=${{ font: '500 22px/28px var(--sans)', letterSpacing: '-0.22px' }}>≈ ${yen(p.price)}</span><span style=${mono13}>${[usd(p.price), p.priceFor && `for ${p.priceFor}`, p.priceNote, p.size].filter(Boolean).join(' · ')}</span>`
           : html`<span style=${mono13}>${[p.size, 'price not listed'].filter(Boolean).join(' · ')}</span>`}</p>
-        ${!p.live && html`<div style=${{ position: 'absolute', right: -4, top: -4 }}><${GlassIcon} icon="pin" label="Where to find" onClick=${() => app.push('where', { id: p.id })} /></div>`}</div>
+        ${!p.live && p.price && html`<div style=${{ position: 'absolute', right: -4, top: -4 }}><${GlassIcon} icon="pin" label="Where to find" onClick=${() => app.push('where', { id: p.id })} /></div>`}</div>
       ${p.contains === null ? html`<div style=${{ marginTop: 18 }}><${AlertBanner} icon="info">Payke can’t check your alerts yet: no ingredient list for this one</${AlertBanner}></div>`
         : hits.length ? html`<div style=${{ marginTop: 18 }}><${AlertBanner}>Contains ${hits.map(alertLabel).join(' and ').toLowerCase()}, ${hits.length > 1 ? 'two' : 'one'} of your alerts</${AlertBanner}></div>` : null}
       <div ref=${tabsRef} style=${{ marginTop: 20 }}><${Tabs} value=${tab} onChange=${pickTab} items=${[{ id: 'overview', label: 'Overview' }, { id: 'ingredients', label: 'Ingredients' }, { id: 'how', label: p.howTab || 'How to use' }]} /></div>
@@ -80,7 +80,7 @@ export function Product({ params }) {
       { icon: app.isSaved(p.id) ? 'bookmarkFill' : 'bookmark', label: app.isSaved(p.id) ? 'Saved' : 'Save', onClick: () => app.toggleSave(p.id) },
       { icon: 'compare', label: 'Compare', onClick: () => { app.addToCompare(p.id); app.push('compare'); } },
       { icon: 'share', label: 'Share', onClick: share },
-      ...(p.live ? [] : [{ icon: 'pin', label: 'Where to find', onClick: () => app.push('where', { id: p.id }) }]),
+      ...(p.live || !p.price ? [] : [{ icon: 'pin', label: 'Where to find', onClick: () => app.push('where', { id: p.id }) }]),
       { icon: 'logo', label: 'Back to Home', onClick: () => app.reset('home') }]} />`}
   </${Screen}>`;
 }

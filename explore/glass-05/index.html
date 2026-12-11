@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/explore/kit/kit.css">
+<title>G5 · Fold</title>
+<style>
+/* G5 Fold: every question becomes a glass card you write on, which unfolds into its answer. Follow-ups stack on top;
+   swipe down and the stack folds into the bar, which keeps a tab of it: Payke remembers where you were. */
+.g5bar { position: absolute; left: 16px; right: 16px; bottom: 34px; height: 56px; border-radius: 28px; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px;
+  background: var(--glass-fill); border: 1px solid #fff; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  transition: bottom .5s var(--ios); }
+.g5bar.up { bottom: 312px; }
+.g5bar .ph { flex: 1; font: 400 17px/22px var(--sans); color: var(--graphite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g5bar .mic { width: 40px; height: 40px; border: 0; border-radius: 20px; background: rgba(255,255,255,.6); display: grid; place-items: center; cursor: pointer; flex: none; }
+.g5bar .tab { display: none; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 6px; border-radius: 16px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.08); font: 500 12px/16px var(--mono); color: var(--ink); cursor: pointer; flex: none; }
+.g5bar .tab i { width: 18px; height: 14px; border-radius: 4px; background: var(--paper); box-shadow: 2px -2px 0 -1px #fff, 2px -2px 0 0 #d6d6d6, 4px -4px 0 -1px #fff, 4px -4px 0 0 #d6d6d6; }
+.g5bar.mem .tab { display: inline-flex; animation: g5-pop .5s var(--ios) both; }
+@keyframes g5-pop { from { transform: scale(.4); opacity: 0; } }
+.stack { position: absolute; left: 12px; right: 12px; bottom: 102px; height: 600px; z-index: 25; pointer-events: none; perspective: 1100px; }
+.stack.up { bottom: 380px; height: 300px; }
+.card { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 34px; padding: 22px 22px 18px; box-sizing: border-box; pointer-events: auto;
+  background: rgba(252,252,252,.86); border: 1px solid #fff; box-shadow: var(--glass-shadow), 0 18px 44px rgba(0,0,0,.10); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  transform-origin: 50% 100%; transition: transform .6s var(--ios), height .6s var(--ios), opacity .45s, filter .45s; overflow: hidden; touch-action: none; }
+.card .grab { position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(0,0,0,.14); }
+.card .write { font: 500 22px/28px var(--sans); color: var(--ink); min-height: 28px; }
+.card .wave { display: flex; gap: 3px; align-items: center; height: 28px; margin-top: 10px; }
+.card .wave i { width: 3px; border-radius: 2px; background: var(--ink); opacity: .7; }
+/* depth: older cards sit behind, smaller and softer */
+.card[data-d="1"] { transform: translateY(-16px) scale(.94); filter: blur(.4px) brightness(.98); }
+.card[data-d="2"] { transform: translateY(-30px) scale(.88); filter: blur(.8px) brightness(.96); opacity: .8; }
+.card[data-d="3"] { transform: translateY(-40px) scale(.82); opacity: 0; }
+.card.peek { transform: translateY(calc(100% - 64px)); }
+/* the answer unfolds downward from the question like paper */
+.card .fold { transform-origin: 50% 0; transition: transform .8s var(--ios), opacity .5s; }
+.card.shut .fold { transform: rotateX(-88deg); opacity: 0; }
+.card .x { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 16px; border: 0; background: var(--paper); cursor: pointer; }
+.card.err { box-shadow: inset 3px 0 0 #CD2038, var(--glass-shadow), 0 18px 44px rgba(0,0,0,.10); }
+.stack.folding .card { transform: translateY(70%) scaleY(.08) !important; opacity: 0; transition-duration: .55s; }
+.subs { display: grid; gap: 6px; margin-top: 12px; }
+.subs div { font: 400 12px/16px var(--mono); color: var(--graphite); background: rgba(0,0,0,.035); border-radius: 12px; padding: 8px 10px; animation: g5-sub .45s var(--ios) both; }
+.subs div:nth-child(2) { animation-delay: .3s; } .subs div:nth-child(3) { animation-delay: .6s; }
+@keyframes g5-sub { from { transform: translateY(-10px) scaleY(.6); opacity: 0; } }
+.kit-app.dim { filter: blur(2px) saturate(.85); }
+.kb { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: #d3d5db; z-index: 10; transform: translateY(100%); transition: transform .45s var(--ios); }
+.kb.on { transform: none; }
+@media (prefers-reduced-motion: reduce) { .card, .card .fold, .g5bar, .kb { transition: none !important; } .subs div, .g5bar.mem .tab { animation: none; } }
+</style></head>
+<body>
+<script type="module">
+import { boot, mark, markState, answerFor, voice, typeInto, h, C } from '/explore/kit/kit.js';
+let st = 'idle', level = 0, remembered = 0;
+boot({
+  id: 'G5', kind: 'glass', title: 'Fold',
+  one: 'Every question is a glass card you write on, which unfolds into its answer. Follow-ups stack on top; swipe down and the stack folds into the bar, which keeps a tab of it.',
+  badge: [['', 'In-app'], ['', 'iOS 26 glass sheets'], ['', 'Ref: R4 dismiss that remembers']],
+  meta: {
+    concept: 'A conversation with Payke is a small stack of cards, like the notes a traveller scribbles in a shop. The question is written on the card itself (not in a separate field), the answer unfolds out of it, and closing never throws anything away: the stack folds into the bar and waits there.',
+    purpose: 'Travellers get interrupted constantly (staff, queues, a friend). A dismiss that remembers means they can close Payke to look at the shelf and come back to exactly the same answer with one tap. The stack also makes "what did I ask before?" visible without a history screen.',
+    ux: ['Activated: a blank card peeks above the bar. Typing/listening writes straight onto the card; listening shows a live waveform on it.', 'Thinking: the card lifts off the bar. Searching: the sources slide out beneath the question as thin sub-cards.', 'Responding: the answer unfolds down from the question. Completed: follow-up chips at the bottom.', 'Follow-up: the answered card steps back (smaller, softer) and a new card comes in on top; up to three are visible.', 'Error: the card keeps the question and shows what still holds with a red edge, plus Try again.', 'Dismissed (× or drag down): the stack folds into the bar, which now shows a tab "2 cards"; tap it to unfold the stack again.'],
+    brand: 'Payke\'s paper and glass: cards are the app\'s 32–34 px rounded glass panels; the mark sits in the bar, Viewfinder while the top card is being answered. Mono labels for sources and the tab count.',
+    visual: 'Bright glass cards (86% white, 22 px blur) on a softly blurred product page; depth by scale (.94, .88) and a touch of blur, not by shadows piling up.',
+    motion: 'Cards move on the --ios spring (.6 s). The answer unfolds with a rotateX fold (.8 s) from the question edge; folding into the bar is the same motion in reverse (.55 s), so where it went is where it comes back from. Reduced motion: cards cross-fade, no fold.',
+    feasibility: ['SwiftUI: a ZStack of glass cards with matchedGeometryEffect; the unfold is a rotation3DEffect on the answer view; drag to dismiss with a DragGesture. The remembered stack is just state kept on the product screen.', 'Persisting the stack per product fits the app\'s existing Payke AI history (store.js addHistory).'],
+    tradeoffs: ['Writing on the card instead of a field breaks the familiar "type in the bar" pattern; needs a clear caret and placeholder.', 'Stacks deeper than three get hidden; long threads need the History screen anyway.', '3D folding can feel skeuomorphic if overdone; the fold is short and only on reveal.'],
+    strengths: 'Best for interruption and continuity; follow-ups feel like a thread; dismiss is safe.',
+    weaknesses: 'More concepts to learn (card, stack, tab); heavier screen when three cards are visible; the bar loses some space to the tab.',
+  },
+  mount(screen, ctl) {
+    const ph = h('div', { class: 'ph' }, 'Ask about this product');
+    const tab = h('button', { class: 'tab', 'aria-label': 'Open your last answers', onclick: e => { e.stopPropagation(); ctl.go('completed'); } }, h('i'), h('span', { class: 'n' }, '1 card'));
+    const bar = h('div', { class: 'g5bar', onclick: e => { if (e.target.closest('.mic,.tab')) return; if (st === 'idle') ctl.go('activated'); } },
+      mark(26, () => markState(st), () => level), tab, ph,
+      h('button', { class: 'mic', 'aria-label': 'Speak', onclick: e => { e.stopPropagation(); ctl.go(st === 'listening' ? 'idle' : 'listening'); } }, h('img', { src: '/assets/icons/mic.svg', alt: '', width: 22 })));
+    const stack = h('div', { class: 'stack' }), kb = h('div', { class: 'kb', 'aria-hidden': 'true' });
+    screen.append(stack, bar, kb);
+    // hidden input so a real keyboard can type on the card
+    const input = h('input', { style: { position: 'absolute', opacity: 0, pointerEvents: 'none' }, 'aria-label': 'Ask Payke',
+      oninput: () => { if (ctl.state !== 'typing') ctl.go('typing', true); write.textContent = input.value; },
+      onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) ctl.ask(); } });
+    screen.append(input);
+    let write, wave, stopType;
+    const card = (d = 0) => { const c = h('div', { class: 'card', 'data-d': d }, h('div', { class: 'grab' })); dragToFold(c); return c; };
+    function dragToFold(c) { let y0 = null; c.onpointerdown = e => { if (e.target.closest('button')) return; y0 = e.clientY; c.setPointerCapture(e.pointerId); c.style.transition = 'none'; };
+      c.onpointermove = e => { if (y0 == null) return; const dy = Math.max(0, e.clientY - y0); c.style.transform = `translateY(${dy}px)`; };
+      c.onpointerup = e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; c.style.transition = ''; c.style.transform = ''; if (dy > 90) ctl.go('dismissed'); }; }
+    const top = () => [...stack.children].find(c => c.dataset.d === '0');
+    (function loop() { requestAnimationFrame(loop); level += ((st === 'listening' ? voice() : 0) - level) * 0.25;
+      if (wave && st === 'listening') [...wave.children].forEach((b, i) => b.style.height = (4 + level * 22 * (0.4 + 0.6 * Math.abs(Math.sin(performance.now() / 140 + i * 0.7)))) + 'px'); })();
+    return (s, prev) => {
+      st = s; stopType?.();
+      const writing = ['activated', 'typing', 'listening'].includes(s);
+      bar.classList.toggle('up', s === 'activated' || s === 'typing'); kb.classList.toggle('on', s === 'activated' || s === 'typing');
+      stack.classList.toggle('up', s === 'activated' || s === 'typing'); stack.classList.remove('folding');
+      ctl.app.classList.toggle('dim', !['idle', 'dismissed'].includes(s) && !writing);
+      ph.textContent = { activated: 'Write on the card', typing: 'Return to ask', listening: 'Listening…' }[s] || (['idle', 'dismissed'].includes(s) ? 'Ask about this product' : 'Ask a follow-up');
+      bar.classList.toggle('mem', s === 'idle' && remembered > 0); tab.querySelector('.n').textContent = `${remembered} card${remembered === 1 ? '' : 's'}`;
+      if (s === 'idle') { stack.replaceChildren(); input.value = ''; return; }
+      if (s === 'dismissed') { remembered = Math.max(1, stack.children.length); stack.classList.add('folding'); ctl.after(600, () => ctl.go('idle')); return; }
+      if (writing) {
+        stack.replaceChildren(); const c = card(); c.classList.add(s === 'activated' ? 'peek' : 'x0');
+        write = h('div', { class: 'write' }, s === 'activated' ? h('span', { class: 'kit-caret' }) : ''); c.append(write);
+        if (s === 'listening') { wave = h('div', { class: 'wave' }, ...Array.from({ length: 28 }, () => h('i'))); c.append(wave);
+          const words = C.q.split(' '); let k = 0; const id = setInterval(() => { write.textContent = words.slice(0, ++k).join(' '); if (k >= words.length) clearInterval(id); }, 380); stopType = () => clearInterval(id); }
+        if (s === 'typing') { if (document.activeElement !== input) stopType = typeInto(write, C.q, 55); }
+        if (s === 'activated') input.focus({ preventScroll: true });
+        stack.append(c); return;
+      }
+      // answering states: the top card holds the current exchange; a follow-up pushes it back
+      if (s === 'followup' || (s === 'thinking' && prev === 'completed')) { [...stack.children].forEach(c => c.dataset.d = Math.min(3, +c.dataset.d + 1)); }
+      let c = top(); if (!c || s === 'followup') { c = card(); stack.append(c); }
+      c.classList.remove('peek', 'err'); c.classList.toggle('err', s === 'error');
+      const a = answerFor(s, { followed: ctl.followed, onChip: () => ctl.ask(true), onRetry: () => ctl.ask() });
+      const q = a.querySelector('.kit-q:not(.dim)'), srcs = a.querySelector('.kit-srcs');
+      const fold = h('div', { class: 'fold' }); [...a.children].filter(n => n !== q && !n.classList.contains('dim') && n !== srcs).forEach(n => fold.append(n));
+      const subs = srcs && h('div', { class: 'subs' }, ...[...srcs.children].map(x => h('div', {}, x.textContent)));
+      c.replaceChildren(h('div', { class: 'grab' }), q || h('div'), subs || '', fold, h('button', { class: 'x', 'aria-label': 'Fold away', onclick: () => ctl.go('dismissed') }, '×'));
+      c.classList.toggle('shut', s === 'responding'); if (s === 'responding') { void c.offsetWidth; setTimeout(() => c.classList.remove('shut'), 30); }
+      input.blur();
+    };
+  },
+});
+</script></body></html>

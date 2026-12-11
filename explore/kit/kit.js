@@ -18,6 +18,7 @@ export const C = {
            ['Its listing doesn’t mention sensitive skin', 'The maker describes a fine foam that cleans thoroughly; there’s no sensitive-skin claim to rely on.']],
   sources: ['Maker page · senka.jp', 'Ingredient list (JP)', 'Your alerts · Fragrance'],
   follow: ['Anything fragrance-free?', 'How do I use it?'],
+  follow2: ['How do I use it?', 'Where to find it'],
   fq: 'Anything fragrance-free?',
   fa: 'No fragrance-free face wash is in Payke yet. For the step after washing, this lotion is fragrance-free:',
   picks: [['Hada Labo Gokujyun Premium', 'Face lotion · 170 mL', '/assets/products/hada-labo-premium.png']],
@@ -119,7 +120,7 @@ export function answerFor(s, { onChip, onRetry, followed } = {}) {
   const src = (n, live) => h('div', { class: 'kit-srcs' }, ...C.sources.slice(0, n).map((x, i) => h('div', { class: `kit-src ${live && i === n - 1 ? 'live' : ''}` }, (live && i === n - 1 ? 'Reading · ' : '✓ ') + x)));
   const body = (stagger) => h('div', { class: `kit-ans ${stagger ? 'stagger' : ''}` }, h('p', { class: 'lead' }, C.lead),
     ...C.points.map(([t, d]) => h('div', { class: 'pt' }, h('b', {}, t), h('span', {}, d))));
-  const chips = () => h('div', { class: 'kit-chips' }, ...C.follow.map(f => h('button', { class: 'kit-chip', onclick: () => onChip?.(f) }, f)));
+  const chips = () => h('div', { class: 'kit-chips' }, ...(followed ? C.follow2 : C.follow).map(f => h('button', { class: 'kit-chip', onclick: () => onChip?.(f) }, f)));
   const pick = (stagger) => h('div', { class: `kit-ans ${stagger ? 'stagger' : ''}` }, h('div', { class: 'kit-q' }, C.fq), h('p', { class: 'lead' }, C.fa),
     ...C.picks.map(([n, m, img]) => h('div', { class: 'kit-pick' }, h('img', { src: img, alt: '' }), h('div', {}, h('b', {}, n), h('span', {}, m)))));
   switch (s) {

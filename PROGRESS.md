@@ -1,7 +1,7 @@
 # PROGRESS — Payke expansion, audit & AI exploration (started 2026-12-11)
 
 This file is the progress log, task checklist and design decision record. A new session can resume from it alone.
-Last updated: 2026-12-11 02:59 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
+WORK COMPLETE (main brief; backlog below). Last updated: 2026-12-11 10:37 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
 
 Previous run's log (Dec 9): `docs/PROGRESS-2026-12-09.md`.
 
@@ -44,12 +44,13 @@ Subscription only (no external providers / paid APIs / image generators / new to
 ### 5–7 · AI directions (explore/)
 - [x] Shared prototype kit (phone frame, state scrubber, tokens, mark) — explore/kit/ (kit.js: boot, mark, answerFor; ?state=<name> deep-links)
 - [x] Liquid Glass 01–05 — G1 Lens, G2 Droplet, G3 Ticker, G4 Light, G5 Fold (explore/glass-0N/)
-- [ ] Dynamic Island 01–05 (HIG research done: explore/HIG-NOTES.md). Planned: I1 Slot (in-app, flag HIG), I2 Ink (Island grows the mark, in-app), I3 Shopping-run Live Activity (native: compact/minimal/expanded/Lock Screen), I4 Viewfinder Island (in-app), I5 Hand-off (answer continues as a Live Activity when you leave the app). Reuse kit: ctl.island is the real Island element.
-- [ ] Test every state in each, refine
+- [x] Dynamic Island 01–05 — I1 Slot, I2 Ink, I4 Viewfinder (in-app, HIG conflict flagged), I3 Live Activity (native), I5 Hang (in-app, Island-free); HIG notes in explore/HIG-NOTES.md
+- [x] Test every state in each, refine (key states checked in the browser; no console errors)
 ### 8 · Evaluation
-- [ ] explore/index.html: ten directions, scored, recommendation
+- [x] explore/index.html: ten directions, scored, recommendation — G3 Ticker in-app (+ G5's remembered dismiss, G4's rim chase while thinking); I3 Live Activity for the Island
 
 ## Log
+- 10:37 I1–I5 and the evaluation page done. Main brief complete. Open: http://localhost:4201/explore/ (python3 serve.py 4201). Backlog: maker campaign/usage photos for the remaining products, more new products, the 3 minor audit items.
 - 02:59 Usage limit reached. Done: kit, HIG notes, G1–G5 (each tested in the browser on key states). Next: I1–I5, then explore/index.html (scores + recommendation), then the final report.
 - 02:49 Audit done (findings below); fixed History duplicates and Compare empty copy.
 - 02:46 Saved → Collection (src/screens/collection.js): draggable field of packshot tiles; tap grows a tile into a full card (price, alerts for your profile, facts, maker photos, ingredients, how to use, Full page / Where to find / Compare / Remove, Ask Payke). List toggle keeps V1. Tested: 5 items (bounded, springs back), 9 items (endless), open/close, list toggle. Fixed: state line lost in a comment; tiles under the header; card under the ask bar.

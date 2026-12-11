@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css">
+<title>Payke AI · ten directions</title>
+<style>
+body { background: #f4f4f2; margin: 0; }
+main { max-width: 1080px; margin: 0 auto; padding: 56px 28px 96px; color: var(--graphite); font: 400 15px/23px var(--sans); }
+h1 { font: 600 40px/46px var(--sans); color: var(--ink); letter-spacing: -.015em; margin: 0 0 12px; }
+h2 { font: 600 24px/30px var(--sans); color: var(--ink); margin: 56px 0 14px; }
+h3 { font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.lede { font-size: 18px; line-height: 28px; color: var(--ink); max-width: 760px; margin: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.card { display: block; background: #fff; border-radius: 24px; padding: 20px 22px; text-decoration: none; color: inherit; box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: transform .2s var(--ios), box-shadow .2s; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+.card .id { font: 500 12px/1 var(--mono); color: var(--muted); } .card b { display: block; font: 600 20px/26px var(--sans); color: var(--ink); margin: 6px 0; }
+.card p { margin: 0 0 10px; font-size: 14px; line-height: 21px; }
+.card .score { font: 600 14px/1 var(--mono); color: var(--ink); } .card.rec { box-shadow: inset 0 0 0 2px var(--ink); }
+.tag { display: inline-block; font: 500 10px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: 4px 6px; border-radius: 4px; background: #ececea; margin-right: 4px; }
+.tag.native { background: #dcefe0; color: #1d5c2c; } .tag.hig { background: #f7d9dd; color: #7a1020; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 20px; overflow: hidden; font-size: 14px; }
+th, td { padding: 11px 12px; text-align: center; border-bottom: 1px solid #f0f0ee; }
+th { font: 500 11px/14px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: #fafaf8; }
+td:first-child, th:first-child { text-align: left; } td b { color: var(--ink); font-weight: 500; }
+td.total { font: 600 15px/1 var(--mono); color: var(--ink); } tr.rec td { background: #fbf6e0; }
+.s1 { color: #CD2038; } .s5 { color: #297B3D; font-weight: 600; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .split > div { background: #fff; border-radius: 24px; padding: 22px; }
+.rec-box { background: var(--ink); color: #e9e9e9; border-radius: 28px; padding: 30px 32px; }
+.rec-box h2 { color: #fff; margin-top: 0; } .rec-box b { color: #fff; } .rec-box a { color: #F2CE47; }
+ul { padding-left: 20px; margin: 6px 0; } li { margin: 3px 0; }
+a { color: var(--ink); }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; } table { font-size: 12px; } th, td { padding: 8px 6px; } }
+</style></head>
+<body><main>
+<h3>Payke AI · explorations · 11 Dec 2026</h3>
+<h1>Ten directions for Payke AI</h1>
+<p class="lede">Five ways to make the ask bar a Liquid Glass object, and five ways Payke could use the Dynamic Island. Each one is a working prototype with all eleven states (idle → dismissed), the same real conversation about Senka Perfect Whip, and the real Payke mark. Open any of them: tap the bar, type, press Return, or scrub the states with ← →.</p>
+
+<h2>Liquid Glass · in the app</h2>
+<div class="grid" id="glass"></div>
+<h2>Dynamic Island</h2>
+<div class="split" style="margin-bottom:14px">
+  <div><h3>Native · Live Activities</h3>Only through ActivityKit, for tasks with a start and an end that outlive the screen (≤ 8 h). The system draws the Island (black, not customisable), and Payke supplies the compact, minimal, expanded and Lock Screen views. <b>Directions: I3, and I5's hand-off.</b></div>
+  <div><h3>In-app transitions</h3>The app draws a black shape over the Island's frame and animates it. This is possible, but it is device-specific, breaks when another Live Activity is showing, and goes against the HIG: <i>"Don't add elements to your app that draw attention to the Dynamic Island."</i> <b>Directions: I1, I2, I4.</b> I5 is in-app but leaves the Island alone. <a href="HIG-NOTES.md">HIG notes</a></div>
+</div>
+<div class="grid" id="island"></div>
+
+<h2>Scores</h2>
+<p>Scored 1–5 on six criteria, weighted for a travel shopping assistant: <b>UX clarity 25%</b> (are the states legible, is the next step obvious), <b>Brand 20%</b> (is it unmistakably Payke), <b>Platform fit 20%</b> (iOS 26 and HIG), <b>Feasibility 15%</b> (native build cost and risk), <b>Accessibility & robustness 10%</b> (reduced motion, VoiceOver, sunlight, other devices) and <b>Delight 10%</b>.</p>
+<table id="scores"><thead><tr><th>Direction</th><th>UX</th><th>Brand</th><th>Platform</th><th>Feasibility</th><th>Access.</th><th>Delight</th><th>Weighted</th></tr></thead><tbody></tbody></table>
+
+<h2>Recommendation</h2>
+<div class="rec-box">
+  <h2>Ship G3 Ticker in the app. Use the Island only for I3's Live Activity.</h2>
+  <p><b>Why G3.</b> It scores highest because it is the only direction whose motion Payke already owns. The mark's Ticker (icons rolling like a departure board) becomes the grammar for every line of text: suggestions, status, answer rows and follow-ups. It is calm, it shows progress one line at a time, and it is the cheapest to build natively (<code>.contentTransition</code> and push transitions). Travellers in Japan already read station boards, so the roll needs no explanation.</p>
+  <p><b>Borrow two details, not two directions.</b></p>
+  <ul>
+    <li>From <a href="glass-05/">G5 Fold</a>: <b>the dismiss that remembers.</b> Closing folds the answer into a small tab on the bar, so an interrupted traveller gets it back in one tap.</li>
+    <li>From <a href="glass-04/">G4 Light</a>: <b>the four-colour rim chase while thinking only.</b> It is the Viewfinder at bar scale, off at rest and paired with the status line, so colour never carries meaning on its own.</li>
+  </ul>
+  <p><b>Why I3 for the Island.</b> It is the only Island direction that is correct on every device and with the HIG. It earns its place for the longer jobs shoppers actually have (checking a saved list, comparing many items, tax-free reminders) while they leave the app. Short answers stay in the app, so the Island shows nothing for them, by design. (I5 scores a little higher, but it is an in-app placement that competes with G3, not a use of the Island.) I1, I2 and I4 are the most striking demos, but each fakes system UI over hardware and would break on other devices or next to a music or timer activity.</p>
+  <p><b>Before building:</b></p>
+  <ol>
+    <li>Test G3's idle rolling suggestions with 5 travellers, and cap them at 3 cycles.</li>
+    <li>Confirm the Payke server can run a list check and send ActivityKit push updates (I3's real cost).</li>
+    <li>Check sunlight legibility of the rim light.</li>
+  </ol>
+</div>
+
+<h2>References</h2>
+<p>From the user's six posts (<a href="REFERENCES.md">notes</a>). The posts were used as references, not copied. Their influence is listed on each prototype: R1 slot → I1, R2 voice glass → G1, R3 colour as light → G4, R4 genie / remembers → I1 and G5, R5 metaball split → G2, R6 infinite field → the Saved Collection in the app.</p>
+</main>
+<script type="module">
+// [id, title, path, one line, tags, UX, Brand, Platform, Feasibility, Access, Delight]
+const D = [
+  ['G1', 'Lens', 'glass-01', 'The bar is one piece of optical glass that swells with your voice and opens into the lens you read through.', ['In-app'], 4, 3, 5, 5, 4, 3],
+  ['G2', 'Droplet', 'glass-02', 'A drop of liquid glass that buds off to think, splits into sources and swells into the answer.', ['In-app'], 4, 4, 4, 3, 3, 5],
+  ['G3', 'Ticker', 'glass-03', 'Every line rolls in like a station-board flap, in step with the mark’s Ticker.', ['In-app', 'Brand-native'], 4, 5, 4, 5, 4, 3],
+  ['G4', 'Light', 'glass-04', 'The four colours as light inside the glass; the rim chases like the Viewfinder while thinking.', ['In-app'], 4, 5, 4, 3, 3, 5],
+  ['G5', 'Fold', 'glass-05', 'Questions are cards you write on; answers unfold; the stack folds into the bar and is remembered.', ['In-app'], 5, 3, 4, 4, 4, 4],
+  ['I1', 'Slot', 'island-01', 'The question is pulled up into the Island and the answer pours out of it.', ['In-app', 'HIG conflict'], 3, 3, 1, 2, 3, 5],
+  ['I2', 'Ink', 'island-02', 'The Island grows into a sheet of Payke’s ink with the Viewfinder round its edge.', ['In-app', 'HIG conflict'], 3, 5, 1, 2, 2, 4],
+  ['I3', 'Live Activity', 'island-03', 'Native: a saved-list check runs on while you shop, in compact, minimal, expanded and Lock Screen views.', ['Native', 'HIG-compliant'], 4, 3, 5, 3, 5, 2],
+  ['I4', 'Viewfinder', 'island-04', 'Four colour lines leave the Island and run round the screen edge while Payke thinks.', ['In-app', 'HIG conflict'], 3, 5, 1, 3, 2, 4],
+  ['I5', 'Hang', 'island-05', 'Answers hang from the top, clear of the Island; leaving the app hands off to I3.', ['In-app', 'HIG-compliant'], 4, 3, 5, 5, 4, 2],
+];
+const W = [.25, .2, .2, .15, .1, .1], score = r => r.slice(5).reduce((a, v, i) => a + v * W[i], 0);
+const REC = ['G3', 'I3'];
+const tag = t => `<span class="tag ${/Native|compliant/.test(t) ? 'native' : /conflict/.test(t) ? 'hig' : ''}">${t}</span>`;
+for (const r of D) document.getElementById(r[0][0] === 'G' ? 'glass' : 'island').insertAdjacentHTML('beforeend',
+  `<a class="card ${REC.includes(r[0]) ? 'rec' : ''}" href="${r[2]}/"><span class="id">${r[0]}${REC.includes(r[0]) ? ' · recommended' : ''}</span><b>${r[1]}</b><p>${r[3]}</p>${r[4].map(tag).join('')} <span class="score" style="float:right">${score(r).toFixed(2)}</span></a>`);
+const tb = document.querySelector('#scores tbody');
+[...D].sort((a, b) => score(b) - score(a)).forEach(r => tb.insertAdjacentHTML('beforeend',
+  `<tr class="${REC.includes(r[0]) ? 'rec' : ''}"><td><b>${r[0]} ${r[1]}</b></td>${r.slice(5).map(v => `<td class="s${v}">${v}</td>`).join('')}<td class="total">${score(r).toFixed(2)}</td></tr>`));
+</script>
+</body></html>

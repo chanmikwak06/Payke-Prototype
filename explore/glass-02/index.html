@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/explore/kit/kit.css">
+<title>G2 · Droplet</title>
+<style>
+/* G2 Droplet: Payke is a drop of liquid glass that lives on the end of the bar. It buds off to think, splits into the
+   sources it reads, swells into the answer, and drips back into the bar when you are done. Built on metaball merging. */
+.goo { position: absolute; inset: 0; z-index: 20; pointer-events: none; filter: url(#g2-goo) drop-shadow(0 0 .6px rgba(0,0,0,.45)) drop-shadow(0 10px 24px rgba(0,0,0,.16)); }
+.blob { position: absolute; left: 0; top: 0; background: linear-gradient(#fdfdfd, #f1f1f1); border-radius: 999px; will-change: transform;
+  transition: transform .7s var(--ios), width .7s var(--ios), height .7s var(--ios), border-radius .7s var(--ios), opacity .4s; }
+.blob.fast { transition-duration: .12s; }
+.ov { position: absolute; z-index: 21; transition: transform .7s var(--ios), width .7s var(--ios), height .7s var(--ios), opacity .35s; }
+.ov.bar { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; box-sizing: border-box; }
+.ov.bar input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 400 17px/22px var(--sans); color: var(--ink); }
+.ov.bar input::placeholder { color: var(--graphite); }
+.ov.bar button { width: 40px; height: 40px; border: 0; border-radius: 20px; background: none; display: grid; place-items: center; cursor: pointer; }
+.ov.drop { display: grid; place-items: center; }
+.ov.card { padding: 86px 24px 20px; box-sizing: border-box; overflow: hidden; }
+.ov.card .x { position: absolute; top: 18px; right: 18px; width: 32px; height: 32px; border: 0; border-radius: 16px; background: var(--paper); cursor: pointer; }
+.ov.pill { display: flex; align-items: center; padding: 0 14px; box-sizing: border-box; font: 400 12px/16px var(--mono); color: var(--graphite); white-space: nowrap; overflow: hidden; }
+.ov.chip { display: flex; align-items: center; justify-content: center; font: 500 14px/18px var(--sans); color: var(--ink); cursor: pointer; pointer-events: auto; white-space: nowrap; }
+.kit-app.dim { filter: blur(3px) saturate(.8) brightness(.97); transform: scale(.98); }
+.err .blob.card { background: #fff4f5; }
+.kb { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: #d3d5db; z-index: 10; transform: translateY(100%); transition: transform .45s var(--ios); }
+.kb.on { transform: none; }
+@keyframes g2-wobble { 0%,100% { border-radius: 50%; } 33% { border-radius: 46% 54% 50% 50% / 55% 48% 52% 45%; } 66% { border-radius: 54% 46% 45% 55% / 48% 55% 45% 52%; } }
+.blob.drop.wob { animation: g2-wobble .9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .blob, .ov, .kb { transition-duration: .01s !important; } .blob.drop.wob { animation: none; } }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="g2-goo" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%">
+  <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/>
+  <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/>
+  <feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></svg>
+<script type="module">
+import { boot, mark, markState, answerFor, voice, typeInto, h, C } from '/explore/kit/kit.js';
+let st = 'idle', level = 0;
+// one layout per state: blob rects [x, y, w, h, radius]
+const BAR = [74, 782, 312, 56, 28], DROP = [16, 782, 56, 56, 28], KB = 300;
+const BAR_UP = [74, 874 - KB - 68, 312, 56, 28];
+const CARD = [12, 196, 378, 474, 40], CARD_S = [12, 470, 378, 200, 40];
+const L = {
+  idle:      { bar: BAR, drop: DROP },
+  activated: { bar: BAR_UP, drop: [22, BAR_UP[1] - 62, 48, 48, 24] },
+  typing:    { bar: BAR_UP, drop: [22, BAR_UP[1] - 62, 48, 48, 24] },
+  listening: { bar: BAR, drop: DROP },
+  thinking:  { bar: BAR, drop: [157, 500, 88, 88, 44] },
+  searching: { bar: BAR, drop: [24, 560, 52, 52, 26], pills: [[88, 532, 210, 32], [88, 572, 168, 32], [88, 612, 232, 32]] },
+  responding:{ bar: BAR, drop: [24, 210, 52, 52, 26], card: CARD },
+  completed: { bar: BAR, drop: [24, 210, 52, 52, 26], card: CARD, chips: [[16, 684, 218, 42], [242, 684, 148, 42]] },
+  followup:  { bar: BAR, drop: [157, 340, 88, 88, 44], card: CARD_S },
+  error:     { bar: BAR, drop: [24, 556, 52, 52, 26], card: [12, 544, 378, 178, 40] },
+  dismissed: { bar: BAR, drop: DROP },
+};
+boot({
+  id: 'G2', kind: 'glass', title: 'Droplet',
+  one: 'Payke is a drop of liquid glass on the end of the bar: it buds off to think, splits into the sources it reads, swells into the answer, and drips back when you are done.',
+  badge: [['', 'In-app'], ['', 'iOS 26 glass morphing'], ['', 'Ref: R5 metaball split']],
+  meta: {
+    concept: 'Liquid Glass taken literally: glass that behaves like liquid. Every Payke surface (bar, mark, sources, answer, follow-ups) is a drop of the same material, so splitting and merging shows what Payke is doing: reading three things = three drops; answering = one drop swelling into a card; a follow-up = a chip drop merging back.',
+    purpose: 'Makes the invisible work legible. A traveller sees that Payke is checking several sources, which earns trust in a "can’t promise" answer, and the follow-up visibly continues the same thread instead of starting over.',
+    ux: ['Idle: the mark is a drop fused to the bar\'s end; the bar reads "Ask about this product".', 'Activated/typing: the drop lifts off the bar above the keyboard and wobbles while you type.', 'Listening: the drop swells with your voice and small droplets bud off it.', 'Thinking: the drop floats free and droplets orbit it, merging and splitting.', 'Searching: the droplets become the sources being read (pills).', 'Responding/completed: the drop swells into the answer card; follow-up chips bud from its lower edge.', 'Follow-up: the chip merges back into the card, which reforms for the new answer.', 'Error: the drop settles into a short, flat card; nothing explodes.', 'Dismissed: the card collapses and drips back into the bar.'],
+    brand: 'The mark rides in the drop and keeps its own states (Ticker → Viewfinder → settle), so the brand and the liquid reinforce each other: the four colour lines chase inside a drop that is itself in motion.',
+    visual: 'Frosted white liquid with a soft shadow, Payke paper tones; edges merge smoothly (metaball). Text never sits on the filter, so it stays crisp.',
+    motion: 'Spring .7 s (--ios) between layouts; merging and splitting come for free from the metaball; orbit at ~1.3 rev/s while thinking. Reduced motion: layouts swap with a fade, no orbit or wobble.',
+    feasibility: ['Native: SwiftUI GlassEffectContainer(spacing:) merges glass shapes that come close, and glassEffectID + namespace morphs one into another: this direction is close to what iOS 26 gives for free.', 'Orbiting satellites are a TimelineView; sources as pills come from the real tool calls (each fetch = one drop).', 'Web prototype: SVG blur + alpha-threshold filter (cheap on desktop; on phones keep blob count ≤ 8).'],
+    tradeoffs: ['Playful: risks feeling toy-like for health/allergy answers. Motion must stop the moment text is readable.', 'Many moving parts compete with the product for attention while thinking.', 'Merging needs space; on small phones the pills and chips must shrink.'],
+    strengths: 'Explains the process (how many sources, which answer you are on); most "liquid" of all; native API support.',
+    weaknesses: 'Busiest of the five; the frosted liquid is less glassy (no refraction) in the web version; tone risk on serious answers.',
+  },
+  mount(screen, ctl) {
+    const goo = h('div', { class: 'goo' }); screen.append(goo);
+    const blob = cls => { const b = h('div', { class: `blob ${cls}` }); goo.append(b); return b; };
+    const B = { bar: blob('bar'), drop: blob('drop'), card: blob('card'), sat: [blob('sat'), blob('sat'), blob('sat')], pills: [blob('pill'), blob('pill'), blob('pill')], chips: [blob('chip'), blob('chip')] };
+    const place = (el, r, show = true) => { if (!r) { el.style.opacity = 0; return; } const [x, y, w, hh, rad] = r; el.style.opacity = show ? 1 : 0;
+      el.style.transform = `translate(${x}px, ${y}px)`; el.style.width = w + 'px'; el.style.height = hh + 'px'; el.style.borderRadius = (rad ?? hh / 2) + 'px'; };
+    // overlays (crisp content on top of the goo)
+    const input = h('input', { placeholder: 'Ask about this product', 'aria-label': 'Ask Payke',
+      onfocus: () => st === 'idle' && ctl.go('activated'), oninput: () => ctl.state !== 'typing' && ctl.go('typing'),
+      onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) ctl.ask(); } });
+    const O = {
+      bar: h('div', { class: 'ov bar' }, input, h('button', { 'aria-label': 'Speak', onclick: () => ctl.go(st === 'listening' ? 'idle' : 'listening') }, h('img', { src: '/assets/icons/mic.svg', alt: '', width: 22 }))),
+      drop: h('div', { class: 'ov drop' }, mark(28, () => markState(st), () => level)),
+      q: h('div', { class: 'ov', style: { font: '500 20px/26px var(--sans)', textAlign: 'center', color: 'var(--ink)' } }, C.q),
+      card: h('div', { class: 'ov card', 'aria-live': 'polite' }),
+      pills: C.sources.map(s => h('div', { class: 'ov pill' }, s)),
+      chips: C.follow.map(f => h('div', { class: 'ov chip', role: 'button', tabindex: 0, onclick: () => ctl.ask(true) }, f)),
+    };
+    const x = h('button', { class: 'x', 'aria-label': 'Close', onclick: () => ctl.go('dismissed') }, '×');
+    screen.append(O.bar, O.card, ...O.pills, ...O.chips, O.drop, O.q);
+    const ovPlace = (el, r) => { if (!r) { el.style.opacity = 0; el.style.pointerEvents = 'none'; return; } const [x0, y, w, hh] = r; el.style.opacity = 1; el.style.pointerEvents = '';
+      el.style.transform = `translate(${x0}px, ${y}px)`; el.style.width = w + 'px'; el.style.height = hh + 'px'; el.style.left = el.style.top = 0; };
+    const kb = h('div', { class: 'kb', 'aria-hidden': 'true' }); screen.append(kb);
+    let lay = L.idle;
+    // live parts: voice swelling, budding droplets, orbit
+    (function loop() { requestAnimationFrame(loop); const t = performance.now() / 1000;
+      level += ((st === 'listening' ? voice() : 0) - level) * 0.25;
+      const [dx, dy, dw] = lay.drop, cx = dx + dw / 2, cy = dy + dw / 2;
+      B.sat.forEach((s, i) => {
+        if (st === 'listening') { const a = -2.2 + i * 0.55, r = 34 + level * 26, z = 8 + level * 14 * (1 - i * 0.25);
+          s.classList.add('fast'); place(s, [cx + Math.cos(a) * r - z / 2, cy + Math.sin(a) * r - z / 2, z, z]); }
+        else if (st === 'thinking' || st === 'followup') { const a = t * 8 * (i % 2 ? -0.6 : 1) * 0.6 + i * 2.1, r = 62 + 12 * Math.sin(t * 2 + i), z = 28 + 8 * Math.sin(t * 3 + i * 2);
+          s.classList.add('fast'); place(s, [cx + Math.cos(a) * r - z / 2, cy + Math.sin(a) * r - z / 2, z, z]); }
+        else { s.classList.remove('fast'); place(s, [cx - 4, cy - 4, 8, 8], false); }
+      });
+      if (st === 'listening') { B.drop.classList.add('fast'); const z = 56 + level * 22; place(B.drop, [cx - z / 2, cy - z / 2, z, z]); }
+    })();
+    let stopType;
+    return s => {
+      st = s; lay = L[s]; stopType?.(); B.drop.classList.remove('fast');
+      screen.classList.toggle('err', s === 'error');
+      place(B.bar, lay.bar); place(B.drop, lay.drop); place(B.card, lay.card || (lay.drop && [...lay.drop.slice(0, 4), 26]), !!lay.card);
+      B.pills.forEach((p, i) => place(p, lay.pills?.[i] || [lay.drop[0] + 10, lay.drop[1] + 10, 30, 30], !!lay.pills));
+      B.chips.forEach((c, i) => place(c, lay.chips?.[i] || (lay.card ? [lay.card[0] + 30, lay.card[1] + lay.card[3] - 50, 60, 30] : lay.drop), !!lay.chips));
+      B.drop.classList.toggle('wob', s === 'typing' || s === 'activated');
+      ovPlace(O.bar, lay.bar); ovPlace(O.drop, lay.drop); ovPlace(O.q, s === 'thinking' ? [24, 430, 354, 30] : s === 'searching' ? [24, 470, 354, 30] : null);
+      O.drop.firstChild.style.transition = 'transform .7s var(--ios)'; O.drop.firstChild.style.transform = lay.drop[2] > 80 ? 'scale(1.6)' : '';
+      ovPlace(O.card, lay.card); O.pills.forEach((p, i) => ovPlace(p, lay.pills?.[i])); O.chips.forEach((c, i) => ovPlace(c, lay.chips?.[i]));
+      kb.classList.toggle('on', s === 'activated' || s === 'typing');
+      ctl.app.classList.toggle('dim', !!lay.card || !!lay.pills || s === 'thinking');
+      if (lay.card) { const a = answerFor(s, { followed: ctl.followed, onChip: () => ctl.ask(true), onRetry: () => ctl.ask() });
+        a.querySelectorAll('.kit-chips').forEach(c => c.remove()); // chips are drops here
+        if (s === 'followup') a.querySelectorAll('.kit-srcs').forEach(c => c.remove());
+        O.card.replaceChildren(a, x); }
+      if (['idle', 'dismissed', 'activated'].includes(s)) input.value = '';
+      input.placeholder = { listening: 'Listening…', activated: 'Ask anything about Senka Perfect Whip' }[s] || (['idle', 'dismissed'].includes(s) ? 'Ask about this product' : 'Ask a follow-up');
+      if (s === 'typing' && document.activeElement !== input) { input.value = ''; stopType = typeInto({ set textContent(v) { input.value = v; } }, C.q, 55); }
+      if (!['activated', 'typing'].includes(s)) input.blur();
+      if (s === 'dismissed') ctl.after(900, () => ctl.go('idle'));
+    };
+  },
+});
+</script></body></html>

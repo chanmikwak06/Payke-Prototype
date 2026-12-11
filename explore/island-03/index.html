@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/explore/kit/kit.css">
+<title>I3 · Live Activity</title>
+<style>
+/* I3 Live Activity: the native, by-the-book direction. Payke only uses the Island when a task outlives the screen:
+   "check my saved list" runs on while the traveller goes back to the shelf, and the Island shows it with the four
+   system presentations (compact, minimal, expanded, Lock Screen). Answers that fit the screen stay in the app. */
+.os { position: absolute; inset: 0; z-index: 45; opacity: 0; pointer-events: none; transition: opacity .45s var(--ios);
+  background: radial-gradient(120% 70% at 20% 10%, #f3d6a4 0%, #d98f6a 40%, #6b4a7d 75%, #2c2d4d 100%); }
+.os.on { opacity: 1; pointer-events: auto; }
+.kit-phone:has(.os.on) .kit-status { color: #fff; } .kit-phone:has(.os.on) .kit-status i { filter: invert(1); }
+.grid { position: absolute; top: 76px; left: 26px; right: 26px; display: grid; grid-template-columns: repeat(4, 64px); justify-content: space-between; row-gap: 26px; }
+.grid i { width: 64px; height: 64px; border-radius: 16px; background: rgba(255,255,255,.35); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.5); }
+.grid i.payke { background: #fff url(/assets/icons/logo.svg) center / 30px no-repeat; }
+.dock { position: absolute; left: 12px; right: 12px; bottom: 14px; height: 92px; border-radius: 36px; background: rgba(255,255,255,.28); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.os .label { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; font: 500 12px/16px var(--mono); color: rgba(255,255,255,.85); letter-spacing: .04em; text-transform: uppercase; }
+.lock .grid, .lock .dock { display: none; }
+.lock { background: radial-gradient(120% 70% at 20% 10%, #b99067 0%, #8a5a4a 40%, #3b2c4a 75%, #141526 100%); }
+.lockt { display: none; position: absolute; top: 96px; left: 0; right: 0; text-align: center; color: #fff; }
+.lock .lockt { display: block; } .lockt b { display: block; font: 600 86px/1 var(--sans); letter-spacing: -.02em; } .lockt span { font: 500 18px/24px var(--sans); }
+/* Lock Screen presentation */
+.banner { position: absolute; left: 12px; right: 12px; bottom: 120px; border-radius: 24px; padding: 16px; color: #fff; background: rgba(20,20,22,.72); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  display: none; gap: 10px; }
+.lock .banner { display: grid; animation: i3-up .5s var(--ios) both; } @keyframes i3-up { from { transform: translateY(30px); opacity: 0; } }
+.banner .top { display: flex; gap: 10px; align-items: center; font: 600 16px/20px var(--sans); }
+.banner p { margin: 0; font: 400 14px/20px var(--sans); color: #d6d6d6; }
+.banner .chips { display: flex; gap: 8px; } .banner .chips span { font: 500 12px/16px var(--mono); padding: 6px 9px; border-radius: 10px; background: rgba(255,255,255,.12); }
+/* Island presentations (system-drawn in real life; Payke supplies the SwiftUI views) */
+.la { position: absolute; inset: 0; color: #fff; display: flex; align-items: center; padding: 0 12px; opacity: 0; transition: opacity .2s; font: 600 14px/18px var(--sans); }
+.la.on { opacity: 1; transition-delay: .18s; } .la .t { margin-left: auto; font: 600 14px/18px var(--mono); }
+.la.exp { display: block; padding: 16px 20px; }
+.la .h { display: flex; gap: 10px; align-items: center; } .la .h .t { color: #bdbdbd; font-size: 12px; }
+.la .big { font: 600 18px/24px var(--sans); margin: 10px 0 8px; }
+.la .bar { height: 4px; border-radius: 2px; background: #333; overflow: hidden; } .la .bar b { display: block; height: 100%; background: linear-gradient(90deg, #0C71B7, #F2CE47, #297B3D, #CD2038); transition: width .8s var(--ios); }
+.la .rows { margin-top: 10px; display: grid; gap: 4px; font: 400 13px/18px var(--sans); color: #d6d6d6; } .la .rows b { color: #fff; font-weight: 600; }
+.la .open { margin-top: 12px; display: inline-flex; height: 34px; align-items: center; padding: 0 16px; border-radius: 17px; background: #fff; color: #000; font: 600 14px/18px var(--sans); }
+.detached { position: absolute; top: 11px; left: 50%; margin-left: 88px; width: 37px; height: 37px; border-radius: 50%; background: #000; z-index: 60; display: grid; place-items: center; opacity: 0; transform: scale(.4); transition: .4s var(--ios); color: #F2CE47; font: 600 11px/1 var(--mono); }
+.detached.on { opacity: 1; transform: none; }
+/* in-app answer sheet for follow-up (back in Payke after tapping the activity) */
+.sheet { position: absolute; left: 12px; right: 12px; bottom: 102px; z-index: 25; border-radius: 34px; padding: 22px; background: rgba(252,252,252,.9); border: 1px solid #fff;
+  box-shadow: var(--glass-shadow), 0 18px 44px rgba(0,0,0,.1); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); opacity: 0; transform: translateY(20px); transition: .45s var(--ios); pointer-events: none; }
+.sheet.on { opacity: 1; transform: none; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .os, .la, .detached, .sheet { transition: none; } .lock .banner { animation: none; } }
+</style></head>
+<body>
+<script type="module">
+import { boot, askBar, islandTo, islandMark, answerFor, voice, h, C } from '/explore/kit/kit.js';
+let st = 'idle', level = 0;
+const Q = 'Which of my saved items are OK for sensitive skin?';
+// real data from the app: saved = Melano CC, Senka Perfect Whip, Pocari Sweat, Tsujiri Matcha Milk, Tokyo Banana
+const N = 5, RESULT = [['Melano CC', 'contains alcohol + fragrance'], ['Senka Perfect Whip', 'contains fragrance'], ['3 others', 'food & drink, not skincare']];
+boot({
+  id: 'I3', kind: 'island', title: 'Live Activity',
+  one: 'The native, by-the-book direction: Payke uses the Island only when a task outlives the screen. “Check my saved list” keeps running while you go back to the shelf, shown in the four system presentations.',
+  badge: [['native', 'Native Live Activity'], ['native', 'HIG-compliant'], ['', 'ActivityKit']],
+  meta: {
+    concept: 'Separate the two worlds cleanly. In-app, Payke AI stays where it is (the bar and answers on the page). The Dynamic Island is used only for what Apple built it for: a task with a beginning and an end that continues while you are elsewhere. For a shopper that is a longer job, like checking a whole saved list against your alerts while you walk the aisles.',
+    purpose: 'Travellers leave the app constantly (camera, Maps, talking to staff). A list check that takes a minute should not hold them on a spinner. The Island lets them leave, glance at progress, and get one alert when it is done.',
+    ux: ['Idle → typing → listening: in-app, standard bar; no activity exists yet.', 'Thinking: Payke starts the activity ("You can leave Payke; we\'ll keep checking") and the phone goes to the Home Screen: compact presentation, mark with the Viewfinder ring on the leading side, 0/5 on the trailing side.', 'Searching: another app\'s timer is also running, so the system shows Payke as minimal (attached) and the timer detached: Payke\'s minimal view must still read (mark + ring).', 'Responding: touch and hold → expanded presentation: the item being checked, a progress bar, results so far.', 'Completed: an alert lights the Lock Screen with the Lock Screen presentation: "2 of your saved items contain an alert", with an Open button deep-linking to the results.', 'Follow-up: tapping opens Payke at the results; follow-ups happen in-app as usual.', 'Error: the activity says Paused · offline, keeps the partial count, and resumes by itself.', 'Dismissed: the activity ends immediately in the Island; the Lock Screen keeps the summary up to 15 min (custom dismissal).'],
+    brand: 'HIG: the Island background is black and cannot change, so brand comes from bold colour on black: the four-colour Viewfinder ring around white chevrons, and the four colours as the progress bar. Logo without container, not the app icon.',
+    visual: 'System geometry: compact fills the leading/trailing of the camera; 28 pt-safe glyphs for limited width (the mark and a two-digit count); expanded uses the standard margins; Lock Screen banner uses the expanded layout on dark glass.',
+    motion: 'System-driven expand/contract; Payke\'s own animations stay under 2 s (count ticks with numeric content transition, progress bar eases). None on Always-On.',
+    feasibility: ['ActivityKit + WidgetKit extension: ActivityAttributes (list name, item count) and ContentState (checked, current item, hits). Updates from the app while it runs, then via push (APNs live-activity token) from the Payke server while the app is suspended.', 'Fits HIG rules: defined start/end, < 8 h, no ads, single control (Open), deep-link, ends immediately when done.', 'Server work: the Payke server must run the list check and push updates. That is the real cost of this direction.'],
+    tradeoffs: ['Most Payke questions finish in seconds: they never earn an activity, so the Island shows nothing for them (on purpose). Less "wow" in demos.', 'Needs server push, a widget extension and a permission users can turn off.', 'Only valuable for longer tasks: list checks, compare of many items, tax-free reminders.'],
+    strengths: 'Correct use of the platform; truly useful when the user leaves; zero risk of looking fake; works on every Island device and as a Lock Screen banner elsewhere.',
+    weaknesses: 'Invisible for the common short question; highest engineering cost (extension + push); the Island part is mostly system-styled, so less room for brand.',
+  },
+  mount(screen, ctl) {
+    const A = askBar(ctl, () => st, () => level, Q);
+    const os = h('div', { class: 'os' }, h('div', { class: 'grid' }, ...Array.from({ length: 20 }, (_, i) => h('i', { class: i === 5 ? 'payke' : '' }))), h('div', { class: 'dock' }),
+      h('div', { class: 'lockt' }, h('b', {}, '9:41'), h('span', {}, 'Friday 11 December')), h('div', { class: 'label' }),
+      h('div', { class: 'banner' }, h('div', { class: 'top' }, islandMark(22), h('span', {}, '2 of your saved items contain an alert')),
+        h('p', {}, 'Checked 5 against Fragrance and Alcohol. Melano CC: alcohol + fragrance. Senka Perfect Whip: fragrance.'),
+        h('div', { class: 'chips' }, h('span', {}, '5/5 checked'), h('span', {}, 'Open in Payke'))));
+    const la = h('div', { class: 'la' }); ctl.island.append(la);
+    const det = h('div', { class: 'detached' }, '4:59'); screen.parentElement.append(det);
+    const sheet = h('div', { class: 'sheet', 'aria-live': 'polite' });
+    screen.append(sheet, A.bar, A.kb, os);
+    (function loop() { requestAnimationFrame(loop); level += ((st === 'listening' ? voice() : 0) - level) * 0.25; })();
+    const compact = (n, spin = true, red = false) => { const m = islandMark(22); m.classList.toggle('spin', spin);
+      la.className = 'la on'; la.replaceChildren(m, h('span', { class: 't', style: { color: red ? '#ff7a8a' : '#fff' } }, red ? 'Paused' : `${n}/${N}`)); };
+    return s => {
+      st = s; A.sync(s);
+      const inOS = ['thinking', 'searching', 'responding', 'completed', 'error'].includes(s);
+      os.classList.toggle('on', inOS); os.classList.toggle('lock', s === 'completed');
+      os.querySelector('.label').textContent = { thinking: 'Home Screen · compact', searching: 'Home Screen · minimal (2 activities)', responding: 'Touch and hold · expanded', error: 'Home Screen · compact', completed: '' }[s] || '';
+      det.classList.toggle('on', s === 'searching');
+      sheet.classList.toggle('on', s === 'followup');
+      la.className = 'la'; islandTo(ctl.island, {});
+      if (s === 'thinking') { islandTo(ctl.island, { w: 230 }); compact(0); }
+      if (s === 'searching') { islandTo(ctl.island, { w: 160 }); const m = islandMark(22); m.classList.add('spin'); la.className = 'la on'; la.style.justifyContent = 'flex-start'; la.replaceChildren(m); }
+      else la.style.justifyContent = '';
+      if (s === 'responding') { islandTo(ctl.island, { w: 378, h: 190, r: 44 }); la.className = 'la on exp';
+        const b = h('b', { style: { width: '40%' } });
+        la.replaceChildren(h('div', { class: 'h' }, islandMark(22), h('span', {}, 'Payke · checking your saved list'), h('span', { class: 't' }, '3/5')),
+          h('div', { class: 'big' }, 'Pocari Sweat'), h('div', { class: 'bar' }, b),
+          h('div', { class: 'rows' }, h('div', {}, h('b', {}, 'Melano CC'), ' · alcohol, fragrance'), h('div', {}, h('b', {}, 'Senka Perfect Whip'), ' · fragrance')));
+        la.querySelector('.h .kit-imark').classList.add('spin'); setTimeout(() => b.style.width = '60%', 300); }
+      if (s === 'error') { islandTo(ctl.island, { w: 230 }); compact(3, false, true); }
+      if (s === 'followup') sheet.replaceChildren(h('div', { class: 'kit-q dim' }, Q), h('div', { class: 'kit-q' }, '2 of 5 contain an alert'),
+        h('div', { class: 'kit-ans' }, ...RESULT.map(([n, d]) => h('div', { class: 'pt' }, h('b', {}, n), h('span', {}, d)))),
+        h('div', { class: 'kit-src', style: { marginTop: '8px' } }, 'Opened from the Live Activity · it has ended'));
+      if (s === 'dismissed') { islandTo(ctl.island, { w: 150 }); la.className = 'la on'; la.replaceChildren(islandMark(22), h('span', { class: 't', style: { color: '#7fd08f' } }, '✓'));
+        ctl.after(900, () => ctl.go('idle')); }
+    };
+  },
+});
+</script></body></html>

@@ -136,7 +136,7 @@ export function answerFor(s, { onChip, onRetry, followed } = {}) {
 
 /** The standard Payke ask bar + keyboard, for directions whose idea lives elsewhere (the Island ones).
  *  Returns { bar, kb, sync(s) }; sync moves it with the keyboard and sets its words per state. */
-export function askBar(ctl, getSt, getLevel = () => 0) {
+export function askBar(ctl, getSt, getLevel = () => 0, q = C.q) {
   const input = h('input', { placeholder: 'Ask about this product', 'aria-label': 'Ask Payke',
     onfocus: () => getSt() === 'idle' && ctl.go('activated'), oninput: () => ctl.state !== 'typing' && ctl.go('typing'),
     onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) ctl.ask(ctl.state === 'completed'); } });
@@ -148,7 +148,7 @@ export function askBar(ctl, getSt, getLevel = () => 0) {
     const open = ['thinking', 'searching', 'responding', 'completed', 'followup', 'error'].includes(s);
     if (s !== 'typing') input.value = '';
     input.placeholder = { listening: 'Listening…', activated: 'Ask anything about Senka Perfect Whip' }[s] || (open ? 'Ask a follow-up' : 'Ask about this product');
-    if (s === 'typing' && document.activeElement !== input) stop = typeInto({ set textContent(v) { input.value = v; } }, C.q, 55);
+    if (s === 'typing' && document.activeElement !== input) stop = typeInto({ set textContent(v) { input.value = v; } }, q, 55);
     if (!up) input.blur(); };
   return { bar, kb, input, sync };
 }

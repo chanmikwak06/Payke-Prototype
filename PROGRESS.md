@@ -1,7 +1,7 @@
 # PROGRESS — Payke expansion, audit & AI exploration (started 2026-12-11)
 
 This file is the progress log, task checklist and design decision record. A new session can resume from it alone.
-Last updated: 2026-12-11 02:30 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
+Last updated: 2026-12-11 02:31 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
 
 Previous run's log (Dec 9): `docs/PROGRESS-2026-12-09.md`.
 
@@ -45,13 +45,22 @@ Subscription only (no external providers / paid APIs / image generators / new to
 - [ ] explore/index.html: ten directions, scored, recommendation
 
 ## Log
+- 02:31 ROYCE, Excel, KATE, Shu Uemura, Shiseido curler: fronts + overviews; maker campaign/usage where clean. Tools crop.js, sheet.js, place.sh.
 - 02:30 Asked the four questions; answers above. Old PROGRESS moved to docs/. Built `tools/frame.js`.
 
 ## Design decisions
-(added as made)
+- Photo sets live in the existing per-product folders `Payke 40 Product Collection/<Category>/<slug>/` (they already hold each shot plan): `01_Primary.png` (framed), `02_Campaign.jpg`, `03_Model.jpg`, `originals/`. Never overwrite an existing file. Sources in `docs/photo-sources.csv` (rights: not cleared, prototype review only).
+- App: maker photos go to `assets/products/shots/<id>-campaign.jpg|usage.jpg` (≤1200 px), listed in `MAKER` in collection.js; More photos then says "Photos from the maker". No slot is ever filled with AI.
+- Reject any image with retailer text, badges or watermarks unless a plain crop or the cutout removes them completely (crop only, no retouching).
+- Renamed products keep their id (saved lists, history): Excel SR03 → Skinny Rich Shadow N SK03 (maker: SK03 succeeds SR03); Shu Uemura Hard 9 → Hard 10 (Jul 2026); Shiseido curler → 2024 renewal, no "213" claim.
 
 ## Audit findings
 (added as found)
 
 ## Photo status per product
-(added as sourced: slug · front · campaign · usage · source URLs)
+slug · front · campaign · usage (✓ maker/retailer, — missing) · note
+- royce-nama-au-lait · ✓ · ✓ texture · — · ROYCE official Rakuten store
+- excel-skinny-rich-sr03 · ✓ (500 px source, soft) · — (all maker images carry text) · — · Rakuten 24
+- kate-lip-monster-05 · ✓ box · — · — · Kanebo site blocked in browser; MATSUYA retailer
+- shu-uemura-hard-02 · ✓ · ✓ sharpening · ✓ brow (cropped below headline) · shuuemura.jp
+- shiseido-curler-213 · ✓ · ✓ mechanism · — · Shiseido-certified retailer

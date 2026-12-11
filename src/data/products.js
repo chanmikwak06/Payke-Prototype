@@ -31,7 +31,7 @@ export const prioritiesOf = profile => (profile?.priority == null ? [] : [].conc
 
 export const USD_RATE = 157; // ¥157 = $1, as in the Figma profile screen
 
-import { COLLECTION } from './collection.js';
+import { COLLECTION, MAKER_SHOTS, MAKER_NOTES } from './collection.js';
 
 export const PRODUCTS = [
   {
@@ -287,6 +287,7 @@ const set = (id, campaign, model) => [
   { src: `products/photography/${id}-model.png`, kind: 'texture', title: model[0], text: model[1] },
 ];
 export const SHOTS = {
+  ...MAKER_SHOTS,
   // Senka keeps its original set: the real packshot in an AI scene, then lather and on-skin shots.
   'senka-perfect-whip': [['product', 'The tube', '120 g, stands on its cap'], ['use', 'Lather', 'A 2 cm squeeze and a little water make about this much'], ['model', 'On skin', 'Massage the foam in gently, then rinse']]
     .map(([n, title, text]) => ({ src: `products/shots/senka-perfect-whip-${n}.jpg`, kind: 'texture', title, text })),
@@ -300,4 +301,4 @@ export const SHOTS = {
   'fino-premium-touch': set('fino-premium-touch', ['The jar', '230 g of rich hair mask'], ['After shampoo', 'Work it into damp hair, then rinse']),
 };
 // Never a label photo: More photos show the product, how it's used and how it looks, not its packaging text.
-export const SHOT_NOTES = { 'senka-perfect-whip': 'First photo: the real product placed in an AI-made scene · others made with AI' }; // the line under More photos, where it differs from the default
+export const SHOT_NOTES = { ...MAKER_NOTES, 'senka-perfect-whip': 'First photo: the real product placed in an AI-made scene · others made with AI' }; // the line under More photos, where it differs from the default

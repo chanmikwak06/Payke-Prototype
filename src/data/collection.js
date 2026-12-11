@@ -3,7 +3,7 @@
 // so the app shows "Not listed" or "price not listed". Products without a maker photo keep a plain tile.
 // Front views: maker photos (Dec 2026), cut out on-device with macOS Vision and framed like the other packshots
 // (transparent 900×900, product 78.6% high, at most 60% wide).
-const IMAGES = new Set(['calpis-water', 'canmake-cream-cheek-16', 'canmake-creamy-touch-02', 'canmake-marshmallow-mo', 'cezanne-pearl-glow-n-05', 'cezanne-watery-tint-01', 'curel-intensive-cream', 'dhc-cleansing-oil', 'hada-labo-premium', 'hata-ramune', 'kirin-milk-tea', 'lululun-precious-green', 'mitsuya-cider', 'naturie-hatomugi', 'oi-ocha', 'shiroi-koibito-white', 'yoku-moku-cigare', 'press-butter-sand', 'hiyoko', 'tokyo-milk-cheese', 'heroine-make-long-up-01', 'iyemon', 'cc-lemon']);
+const IMAGES = new Set(['calpis-water', 'canmake-cream-cheek-16', 'canmake-creamy-touch-02', 'canmake-marshmallow-mo', 'cezanne-pearl-glow-n-05', 'cezanne-watery-tint-01', 'curel-intensive-cream', 'dhc-cleansing-oil', 'hada-labo-premium', 'hata-ramune', 'kirin-milk-tea', 'lululun-precious-green', 'mitsuya-cider', 'naturie-hatomugi', 'oi-ocha', 'shiroi-koibito-white', 'yoku-moku-cigare', 'press-butter-sand', 'hiyoko', 'tokyo-milk-cheese', 'heroine-make-long-up-01', 'iyemon', 'cc-lemon', 'royce-nama-au-lait', 'excel-skinny-rich-sr03', 'kate-lip-monster-05', 'shu-uemura-hard-02', 'shiseido-curler-213']);
 // f.facts: extra [label, value] rows for the Overview, shown between Type and Size.
 const mk = (category, id, name, brand, f = {}) => {
   const glance = [['Type', f.type], ...(f.facts || []), ['Size', f.size], ['Shade', f.shade]].filter(([, v]) => v);
@@ -18,6 +18,15 @@ const mk = (category, id, name, brand, f = {}) => {
     claims: {}, src: f.price ? { price: 'MAKER' } : {}, collection: true,
   };
 };
+// More photos from the maker's own pages (Dec 2026): [file in assets/products/shots/<id>-, title, caption].
+// Campaign shows texture or contents, usage shows it in use; a slot with no maker photo stays empty, never filled with AI.
+const MAKER = {
+  'royce-nama-au-lait': [['campaign.jpg', 'Inside', 'Soft squares dusted with cocoa']],
+  'shu-uemura-hard-02': [['campaign.jpg', 'Sharpened by hand', 'Artists shave the lead into a naginata blade'], ['usage.jpg', 'On the brow', 'Fine strokes that look like real hairs']],
+  'shiseido-curler-213': [['campaign.jpg', 'The mechanism', 'A curved frame that fits the eyelid']],
+};
+export const MAKER_SHOTS = Object.fromEntries(Object.entries(MAKER).map(([id, list]) => [id, list.map(([f, title, text]) => ({ src: `products/shots/${id}-${f}`, kind: 'texture', title, text }))]));
+export const MAKER_NOTES = Object.fromEntries(Object.keys(MAKER).map(id => [id, 'Photos from the maker']));
 const ing = list => list.map(([name, role]) => ({ name, role }));
 const TIPS = { howTab: 'Tips', howKind: 'tips' };
 
@@ -78,7 +87,11 @@ export const COLLECTION = [
     contains: ['parabens'], ingredients: ing([['Zinc oxide', 'UV protection'], ['Ethylhexyl methoxycinnamate', 'UV filter'], ['Mica, silica, talc', 'Powder base'], ['Sodium hyaluronate, arbutin', 'Skin care'], ['Methylparaben', 'Preservative']]),
     howTo: ['Apply after makeup base and foundation', 'Pat on with the puff', 'Press a little extra around the nose', 'Used alone, it washes off with soap'],
   }),
-  mk('cosmetics', 'kate-lip-monster-05', 'KATE Lip Monster 05', 'KATE (Kanebo)', { type: 'Lipstick', looks: ['lipstick', 'lip'] }),
+  mk('cosmetics', 'kate-lip-monster-05', 'KATE Lip Monster 05', 'KATE (Kanebo)', {
+    nameJa: 'リップモンスター 05 ダークフィグ', type: 'Lipstick', shade: '05 Dark Fig', size: '3 g', price: 1540, looks: ['lipstick', 'lip', 'red', 'long-wear'],
+    summary: 'A long-wear lipstick that turns into a close-fitting gel film with the moisture of your lips, so the color stays without feeling like a tint. 05 is a dusky red-brown.',
+    facts: [['Wear', 'Gel film, hard to smudge'], ['Feel', 'Moist, not a tint']], tags: ['Long-wear'],
+  }),
   mk('cosmetics', 'cezanne-pearl-glow-n-05', 'CEZANNE Pearl Glow Highlight N 05', 'CEZANNE', {
     nameJa: 'パールグロウハイライトN', type: 'Highlighter', shade: '05 Moon Beige', price: 748, looks: ['highlighter', 'powder', 'glow'],
     summary: 'A polarized-pearl highlighter for a soft, everyday glow, with moisturizing oils and a soft brush included.',
@@ -100,9 +113,29 @@ export const COLLECTION = [
     contains: ['nuts'], ingredients: ing([['Almond, camellia, grape seed oils', 'Lash care'], ['Shea butter', 'Lash care'], ['Arginine', 'Lash care'], ['Nylon-66', 'Lengthening fibers']]),
     howTo: ['Curl your lashes first', 'Load the brush well', 'Wiggle at the roots, then stroke to the tips', 'Remove with an oil cleanser or mascara remover'],
   }),
-  mk('cosmetics', 'excel-skinny-rich-sr03', 'Excel Skinny Rich Shadow SR03', 'Excel', { type: 'Eyeshadow palette', looks: ['eyeshadow', 'palette'] }),
-  mk('cosmetics', 'shiseido-curler-213', 'Shiseido Eyelash Curler 213', 'Shiseido', { type: 'Eyelash curler', looks: ['curler', 'lashes', 'tool'] }),
-  mk('cosmetics', 'shu-uemura-hard-02', 'Shu Uemura Hard Formula 02', 'Shu Uemura', { type: 'Eyebrow pencil', looks: ['eyebrow', 'pencil', 'brow'] }),
+  // SR03 was renewed as Skinny Rich Shadow N SK03 (the maker's line-up says SK03 succeeds SR03); the id stays for saved lists.
+  mk('cosmetics', 'excel-skinny-rich-sr03', 'Excel Skinny Rich Shadow N SK03', 'Excel (Noevir)', {
+    nameJa: 'サナ エクセル スキニーリッチシャドウ N SK03 ロイヤルブラウン', type: 'Eyeshadow palette', shade: 'SK03 Royal Brown', price: 1650, looks: ['eyeshadow', 'palette', 'brown'],
+    summary: 'A four-shade beige-to-brown palette that builds a soft gradation when layered in order. SK03 is a brown with a hint of pink, and succeeds the old SR03.',
+    facts: [['Shades', '4, layered in order'], ['Finish', 'Fine and high-shine pearl'], ['Care', 'Squalane, ceramide NP, shea butter'], ['Includes', 'Tip applicator']], tags: ['Gradation'],
+    ingredients: ing([['Diisostearyl malate', 'Fit oil, helps it cling'], ['Squalane', 'Moisturizing'], ['Ceramide NP', 'Moisturizing'], ['Shea butter', 'Moisturizing']]),
+    howTo: ['Layer the four shades in order, 1 to 4', 'Start with the lightest over the lid and finish with the darkest along the lash line'],
+  }),
+  // The current curler is the August 2024 renewal (JAN 4909978215200); the id keeps the old 213 name for saved lists.
+  mk('cosmetics', 'shiseido-curler-213', 'Shiseido Eyelash Curler', 'Shiseido', {
+    nameJa: '資生堂 アイラッシュカーラー', type: 'Eyelash curler', size: '103 mm', price: 1320, looks: ['curler', 'lashes', 'tool', 'made in japan'],
+    summary: 'A craftsman-made eyelash curler whose curved frame is shaped on research into Japanese eyelids, so it curls from the very root. One spare pad included.',
+    facts: [['Made in', 'Japan, finished by hand'], ['Material', 'Steel, silicone pad'], ['Includes', '1 spare pad'], ['Replace', 'About once a year']], tags: ['Made in Japan'],
+    contains: [],
+    howTo: ['Check the top frame sits in the middle of the pad', 'Look down, gently clamp the lashes at the root and press slowly', 'Curl in about three steps from root to tip, angling as you go', 'Wipe clean with a tissue after use'],
+  }),
+  // Hard Formula Hard 9 became Hard 10 in July 2026 (maker page); Seal Brown 02 carries over. The id stays for saved lists.
+  mk('cosmetics', 'shu-uemura-hard-02', 'Shu Uemura Hard Formula Hard 10, Seal Brown 02', 'Shu Uemura', {
+    nameJa: 'ハード フォーミュラ ハード 10 シール ブラウン 02', type: 'Eyebrow pencil', shade: '02 Seal Brown', price: 4070, looks: ['eyebrow', 'pencil', 'brow', 'naginata'],
+    summary: 'A hard-lead brow pencil that artists sharpen into a naginata blade, so it draws lines as fine as a single brow hair. Seal Brown 02 is one of its most popular shades.',
+    facts: [['Lead', 'Hard, sharpened to a blade'], ['Wear', 'Maker says 24 h color, 26 h smudge-proof'], ['Shades', '13, made for Asian hair and eyes'], ['Released', 'July 2026 (Hard 10)']], tags: ['Brow', 'Sharpening service'],
+    howTo: ['It isn’t sold sharpened: Shu Uemura counters sharpen it into the naginata shape for you, up to 2 pencils a visit', 'Draw short, hair-like strokes with the flat edge'], ...TIPS,
+  }),
   // Souvenirs
   mk('souvenirs', 'shiroi-koibito-white', 'Shiroi Koibito White', 'Ishiya', {
     nameJa: '白い恋人', type: 'Cookie', size: '12 pieces', price: 1144, looks: ['cookie', 'white chocolate', 'gift', 'hokkaido'],
@@ -111,7 +144,13 @@ export const COLLECTION = [
     contains: ['gluten', 'dairy', 'soy'], ingredients: ing([['White chocolate', 'Filling'], ['Langue de chat cookie', 'Crisp shell']]),
     howTo: ['Store away from sunlight below 28 °C', 'If the chocolate turns white in the heat it is safe, but less tasty'], ...TIPS,
   }),
-  mk('souvenirs', 'royce-nama-au-lait', 'ROYCE’ Nama Chocolate Au Lait', 'ROYCE’', { type: 'Chocolate', looks: ['chocolate', 'gift', 'hokkaido'] }),
+  mk('souvenirs', 'royce-nama-au-lait', 'ROYCE’ Nama Chocolate Au Lait', 'ROYCE’', {
+    nameJa: '生チョコレート［オーレ］', type: 'Chocolate', size: '20 pieces', price: 1215, looks: ['chocolate', 'gift', 'hokkaido', 'nama'],
+    summary: 'ROYCE’s signature nama chocolate: milk chocolate and Hokkaido fresh cream, for a soft, mellow square that melts in the mouth. Flavored with a little liqueur.',
+    facts: [['Allergens', 'Milk, soy'], ['Alcohol', 'Under 1%'], ['Keep', 'Refrigerated, 10 °C or below'], ['Best before', 'About 1 month']], tags: ['Hokkaido', 'Keep cold'],
+    contains: ['dairy', 'soy', 'alcohol'],
+    howTo: ['Keep it in the fridge, including on the way home', 'Picks aren’t included, to cut plastic waste'], ...TIPS,
+  }),
   mk('souvenirs', 'jaga-pokkuru', 'Calbee Jaga Pokkuru', 'Calbee', {
     nameJa: 'じゃがポックル オホーツクの塩味', type: 'Potato snack', size: '10 bags × 18 g', grams: 180, looks: ['potato', 'snack', 'chips', 'hokkaido'],
     summary: 'Crunchy sticks of Hokkaido potato, cut with the skin on and seasoned with Okhotsk salt. Sold only in Hokkaido.',

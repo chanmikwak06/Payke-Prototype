@@ -1,0 +1,10 @@
+# References (from the user, Dec 11 2026) — used as reference, never copied
+
+| # | Post | What it shows | The principle Payke takes from it |
+|---|------|---------------|------------------------------------|
+| R1 | x.com/builtbysasha/status/2129275862579339714 — "Shredding a doc through the Dynamic Island" | A document shrinks and is pulled up into the Island; the Island widens with a progress readout; strips fall out below. | The Island can behave like a **physical slot**: content visibly goes *into* the hardware and the result comes back *out*. The motion explains where the work happens. |
+| R2 | x.com/ios_app_builder/status/2129559320581095821 — liquid glass voice button | A glass capsule that bulges, refracts and glows with the voice level. | Glass reacts to **input energy** (amplitude, typing cadence) with real optics (bulge, refraction), not decoration. |
+| R3 | x.com/monablizuiux/status/2129855839368364112 — gradient/light compositions | Soft shader light: rings, blooms, gradient orbs on dark and light grounds. | **Colour as light**: Payke's four brand colours can live *inside* the glass as light, intensity = state. Must stay restrained on Payke's white UI. |
+| R4 | x.com/rit3zh/status/2130055826073366813 — "Genie Island" | Cards are sucked into the Island with a genie (macOS minimise) warp; they pour back out the same way. | Spatial continuity: where something went is where it comes back from. A **dismiss that remembers**. |
+| R5 | x.com/heysatya_/status/2129861204831347075 — split the bill | Drag people onto a central bubble; it divides metaball-style into one bubble per person with amounts. | **Direct manipulation + gooey splitting**: drop products onto Payke to compare; the answer physically divides into the options. |
+| R6 | x.com/sekachov/status/2129984399127245244 — Atlas "infinite mode" (for **Saved**) | An endless, freely draggable grid of object cut-outs on soft tiles; tapping one grows it to fill the screen while everything else blurs. | Saved becomes a **collection you browse spatially**: Payke's transparent packshots on paper tiles, drag in any direction, tap to open the full product information in place. |

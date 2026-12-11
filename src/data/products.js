@@ -248,10 +248,10 @@ export const STORES = [
 
 // Home · Coupons. ILLUSTRATIVE sample offers for the prototype, not real promotions. They run to the end of the current month.
 export const COUPONS = [
-  { id: 'mk-senka', store: 'mk', product: 'senka-perfect-whip', off: '¥100 off', what: 'Senka Perfect Whip', code: 'PK-MK-0128' },
-  { id: 'loft-skin', store: 'loft', off: '10% off', what: 'Skincare over ¥3,000', code: 'PK-LF-3310' },
   { id: 'donki-10k', store: 'donki', off: '¥500 off', what: 'Any purchase over ¥10,000', min: 10000, code: 'PK-DQ-5000' },
   { id: '711-pocari', store: '711', product: 'pocari-sweat', off: '¥30 off', what: 'Pocari Sweat 500 mL', code: 'PK-SE-0030' },
+  { id: 'mk-senka', store: 'mk', product: 'senka-perfect-whip', off: '¥100 off', what: 'Senka Perfect Whip', code: 'PK-MK-0128' },
+  { id: 'loft-skin', store: 'loft', off: '10% off', what: 'Skincare over ¥3,000', code: 'PK-LF-3310' },
   { id: 'mk-melano', store: 'mk', product: 'melano-cc', off: '¥100 off', what: 'Melano CC Essence', code: 'PK-MK-0958' },
   { id: 'daikoku-biore', store: 'daikoku', product: 'biore-uv-aqua-rich', off: '¥150 off', what: 'Biore UV Aqua Rich', code: 'PK-DK-0150' },
   { id: 'loft-anessa', store: 'loft', product: 'anessa-perfect-uv-milk', off: '¥300 off', what: 'Anessa Perfect UV Milk', code: 'PK-LF-0300' },
@@ -277,19 +277,22 @@ export const CITIES = [
 
 export const LANGUAGES = ['English', '한국어', '繁體中文', '简体中文', '日本語'];
 export const MORE_LANGUAGES = ['Español', 'Français', 'Deutsch', 'Italiano', 'Tiếng Việt', 'Bahasa Indonesia'];
-// P1 "More photos": the real packshot placed in an AI-made scene, then the product in use and on a model (AI, realistic amounts).
+// P1 "More photos": the Week 13 photography set, an AI campaign shot and an AI in-use or model shot per product (review drafts).
 // Each caption answers a shopper's question and only states facts already in the product data above.
-const s = (id, name, title, text) => ({ src: `products/shots/${id}-${name}.jpg`, kind: 'texture', title, text });
-const set = (id, ...c) => [s(id, 'product', ...c[0]), s(id, 'use', ...c[1]), s(id, 'model', ...c[2])];
+const set = (id, campaign, model) => [
+  { src: `products/photography/${id}-campaign.png`, kind: 'texture', title: campaign[0], text: campaign[1] },
+  { src: `products/photography/${id}-model.png`, kind: 'texture', title: model[0], text: model[1] },
+];
 export const SHOTS = {
-  'senka-perfect-whip': set('senka-perfect-whip', ['The tube', '120 g, stands on its cap'], ['Lather', 'A 2 cm squeeze and a little water make about this much'], ['On skin', 'Massage the foam in gently, then rinse']),
-  'melano-cc': set('melano-cc', ['The box', 'Look for the slim yellow box'], ['How much', '2–3 drops on a fingertip'], ['On skin', 'Press onto spots, or spread over the whole face']),
-  'pocari-sweat': set('pocari-sweat', ['The bottle', '500 mL'], ['In the glass', 'Slightly cloudy and lightly sweet'], ['When to drink', 'After sweating, to replace water and salts']),
-  'tsujiri-matcha-milk': set('tsujiri-matcha-milk', ['The pouch', '200 g of powder'], ['Made hot', 'Stir into hot water for a matcha latte'], ['In the cup', 'Uji matcha, milk and sugar in one powder']),
-  'tokyo-banana': set('tokyo-banana', ['The box', '8 individually wrapped cakes'], ['Inside', 'Soft sponge filled with banana custard cream'], ['To share', 'A classic Tokyo gift since 1991']),
-  'biore-uv-aqua-rich': set('biore-uv-aqua-rich', ['The tube', '70 g'], ['Texture', 'Watery and light, spreads easily'], ['On skin', 'Dries without a white cast']),
-  'anessa-perfect-uv-milk': set('anessa-perfect-uv-milk', ['The bottle', '60 mL'], ['Texture', 'A fluid milk'], ['At the pool', 'Waterproof, and gets stronger with sweat and water']),
-  'skin-aqua-tone-up': set('skin-aqua-tone-up', ['The tube', '80 g'], ['Texture', 'A lavender-tinted gel that brightens tone'], ['As a base', 'Works under makeup']),
+  'senka-perfect-whip': set('senka-perfect-whip', ['Lather', 'A 2 cm squeeze and a little water make about this much'], ['On skin', 'Massage the foam in gently, then rinse']),
+  'melano-cc': set('melano-cc', ['Up close', 'Vitamin C spot care'], ['On skin', 'Press onto spots, or spread over the whole face']),
+  'pocari-sweat': set('pocari-sweat', ['The bottle', '500 mL'], ['When to drink', 'After sweating, to replace water and salts']),
+  'tsujiri-matcha-milk': set('tsujiri-matcha-milk', ['Made hot', 'Stir into hot water for a matcha latte'], ['In the cup', 'Uji matcha, milk and sugar in one powder']),
+  'tokyo-banana': set('tokyo-banana', ['Inside', 'Soft sponge filled with banana custard cream'], ['A treat', 'A classic Tokyo gift since 1991']),
+  'biore-uv-aqua-rich': set('biore-uv-aqua-rich', ['Texture', 'Watery and light, spreads easily'], ['On skin', 'Dries without a white cast']),
+  'anessa-perfect-uv-milk': set('anessa-perfect-uv-milk', ['Texture', 'A fluid milk'], ['On skin', 'Waterproof, and gets stronger with sweat and water']),
+  'skin-aqua-tone-up': set('skin-aqua-tone-up', ['Texture', 'A lavender-tinted gel that brightens tone'], ['As a base', 'Works under makeup']),
+  'fino-premium-touch': set('fino-premium-touch', ['The jar', '230 g of rich hair mask'], ['After shampoo', 'Work it into damp hair, then rinse']),
 };
 // Never a label photo: More photos show the product, how it's used and how it looks, not its packaging text.
-export const SHOT_NOTES = {}; // the line under More photos, where it differs from the AI-scene default
+export const SHOT_NOTES = {}; // the line under More photos, where it differs from the default

@@ -57,7 +57,7 @@ export function Product({ params }) {
           ${more && html`<div class="editorial">${shotsFor(p).map(sh => html`<figure key=${sh.src}>
             <div class=${`shot ${sh.kind}${sh.edge ? ' edge' : ''}`}><img src=${asset(sh.src)} alt=${`${sh.title}: ${sh.text}`} loading="lazy" style=${{ filter: sh.tone, objectPosition: sh.pos }} /></div>
             <figcaption><b>${sh.title}</b>${sh.text}</figcaption></figure>`)}
-            <p class="note" style=${{ marginTop: 0 }}>${SHOT_NOTES[p.id] || 'First photo: the real product placed in an AI-made scene · others made with AI'}</p></div>`}`}
+            <p class="note" style=${{ marginTop: 0 }}>${SHOT_NOTES[p.id] || 'Photos made with AI'}</p></div>`}`}
         ${tab === 'ingredients' && (p.ingredients ? html`<p class="lead">${p.ingredients.length} key ingredients, checked against your alerts</p>
           <div style=${{ marginTop: 8 }}>${p.ingredients.map(i => { const mine = i.alert && app.profile.alerts.includes(i.alert);
             return html`<div key=${i.name} class="ing"><span><b>${i.name}</b>${i.role && html`<small>${i.role}</small>`}</span>${mine && html`<em>Your alert</em>`}</div>`; })}</div>`

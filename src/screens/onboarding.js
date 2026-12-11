@@ -197,10 +197,10 @@ export function Ready() {
       scan(0);
       await Promise.all([
         animate(code, { y: 314 }, { duration: 0.7, ease: EXPO_E }),
-        animate(0, 1, { duration: 1.25, ease: [0.25, 0, 0.15, 1], onUpdate: scan }),  // the scan starts at once
-        animate(code, { opacity: 0 }, { duration: 0.6, delay: 0.65, ease: [0.45, 0, 0.55, 1] }), // then the bars left inside the mark fade out as Home comes in
+        animate(0, 1, { duration: 1.25, delay: 0.5, ease: [0.25, 0, 0.15, 1], onUpdate: scan }),  // the scan starts as the barcode lands in the middle
+        animate(code, { opacity: 0 }, { duration: 0.6, delay: 1.15, ease: [0.45, 0, 0.55, 1] }), // then the bars left inside the mark fade out as Home comes in
         ...['content', 'footer', 'back'].map(k => animate(q(k), { opacity: 0 }, { duration: 0.4, ease: 'easeOut' })),
-        ...[L, R].map(el => animate(el, { opacity: [0, 1] }, { duration: 0.3, ease: 'easeOut' })),
+        ...[L, R].map(el => animate(el, { opacity: [0, 1] }, { duration: 0.3, delay: 0.2, ease: 'easeOut' })), // the logo appears as the barcode lands
       ]);
       await Promise.all([L, R].map(el => animate(el, { opacity: 0 }, { duration: 0.35, ease: [0.45, 0, 0.55, 1] }))); // then the logo fades out and Home comes in
       [L, R].forEach(el => (el.style.visibility = 'hidden')); // motion re-commits the earlier fade-in's opacity 1 here, which flashed the logo back under Home

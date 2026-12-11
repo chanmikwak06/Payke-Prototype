@@ -29,5 +29,6 @@
 <body>
   <div id="root"></div>
   <script type="module" src="src/main.js"></script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // the app works the same without it</script>
 </body>
 </html>

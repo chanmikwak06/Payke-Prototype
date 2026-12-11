@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/explore/kit/kit.css">
+<title>G3 · Ticker</title>
+<style>
+/* G3 Ticker: the mark's Ticker idea (icons rolling like a departure board) becomes the whole interface.
+   Every line Payke shows rolls in like a flap on a station board: suggestions, status, answer rows, follow-ups. */
+.g3bar { position: absolute; left: 16px; right: 16px; bottom: 34px; height: 56px; border-radius: 28px; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px;
+  background: var(--glass-fill); border: 1px solid #fff; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  transition: bottom .5s var(--ios); }
+.g3bar.up { bottom: 312px; }
+.g3bar .mic { width: 40px; height: 40px; border: 0; border-radius: 20px; background: rgba(255,255,255,.6); display: grid; place-items: center; cursor: pointer; flex: none; }
+.g3bar input { position: absolute; inset: 0 56px 0 52px; border: 0; background: none; outline: none; font: 400 17px/22px var(--sans); color: var(--ink); opacity: 0; }
+.g3bar.edit input { opacity: 1; } .g3bar.edit .roll.main { opacity: 0; }
+.roll { position: relative; overflow: hidden; height: 22px; flex: 1; font: 400 17px/22px var(--sans); color: var(--graphite); }
+.roll > span { position: absolute; left: 0; right: 0; top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .5s var(--ios), opacity .5s var(--ios); }
+.roll > span.out { transform: translateY(-100%); opacity: 0; } .roll > span.in { transform: translateY(100%); opacity: 0; }
+.roll.mono { font: 400 13px/22px var(--mono); color: var(--ink); text-transform: uppercase; letter-spacing: .04em; }
+/* the board: rows above the bar */
+.board { position: absolute; left: 12px; right: 12px; bottom: 102px; z-index: 19; border-radius: 32px; padding: 18px 20px 14px; display: grid; gap: 0;
+  background: rgba(252,252,252,.82); border: 1px solid #fff; box-shadow: var(--glass-shadow), 0 20px 50px rgba(0,0,0,.08); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  transform-origin: 50% 100%; transition: opacity .35s, transform .5s var(--ios), bottom .5s var(--ios); }
+.board.hide { opacity: 0; transform: translateY(20px) scale(.97); pointer-events: none; }
+.board.up { bottom: 380px; }
+.row { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid rgba(0,0,0,.06); overflow: hidden; }
+.row:first-child { border-top: 0; }
+.row .flap { font: 500 11px/20px var(--mono); color: var(--muted); }
+.row .tx { font: 400 14px/20px var(--sans); color: var(--graphite); }
+.row .tx b { display: block; font-weight: 500; color: var(--ink); font-size: 15px; }
+.row.q .tx { font: 500 19px/25px var(--sans); color: var(--ink); }
+.row.go { animation: g3-flip .55s var(--ios) both; } .row.go .tx { animation: g3-roll .55s var(--ios) both; animation-delay: inherit; }
+@keyframes g3-flip { from { clip-path: inset(0 0 100% 0); } }
+@keyframes g3-roll { from { transform: translateY(70%); opacity: 0; } }
+.row.tap { cursor: pointer; } .row.tap:hover .tx { color: var(--ink); }
+.row.err .flap { color: #CD2038; } .row.ok .flap { color: #297B3D; }
+.kb { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: #d3d5db; z-index: 10; transform: translateY(100%); transition: transform .45s var(--ios); }
+.kb.on { transform: none; }
+@media (prefers-reduced-motion: reduce) { .roll > span, .board, .g3bar, .kb { transition: none; } .row.go, .row.go .tx { animation: none; } }
+</style></head>
+<body>
+<script type="module">
+import { boot, mark, markState, voice, typeInto, h, C } from '/explore/kit/kit.js';
+let st = 'idle', level = 0;
+// a line that rolls to new text like a board flap; synced to the mark's 2.2 s Ticker turn
+function Roll(cls = '') { const el = h('div', { class: `roll ${cls}` }); let cur = h('span', {}, ''); el.append(cur);
+  el.set = text => { if (cur.textContent === text) return; const nx = h('span', { class: 'in' }, text); el.append(nx); const old = cur; cur = nx;
+    setTimeout(() => { nx.classList.remove('in'); old.classList.add('out'); }, 30);
+    setTimeout(() => old.remove(), 520); };
+  return el; }
+const SUGGEST = ['Is it OK for sensitive skin?', 'Is it tax-free?', 'How do I use it?', 'Something cheaper nearby?'];
+const STATUS = { thinking: ['Understanding your question', 'Checking your alerts'], searching: ['Reading the maker page', 'Reading the ingredient list', 'Comparing with your alerts'], followup: ['Looking in Payke', 'Checking fragrance'] };
+boot({
+  id: 'G3', kind: 'glass', title: 'Ticker',
+  one: 'The mark’s Ticker becomes the whole interface: every line Payke shows rolls in like a flap on a station board, in step with the icons rolling inside the mark.',
+  badge: [['', 'In-app'], ['', 'Brand-native'], ['', 'Ref: R1 slot (rows coming out)']],
+  meta: {
+    concept: 'Payke already has a motion signature: the four feature icons roll through the mark like a departure board (Idle · Ticker). G3 extends that one gesture to every piece of text: suggestions, status, answer rows and follow-ups all arrive with the same roll, on the same 2.2 s beat as the mark.',
+    purpose: 'Travellers live with station boards in Japan; the roll reads instantly as "this updates". It shows progress line by line, keeps the screen calm (one line moves at a time), and makes Payke recognisable without colour or a mascot.',
+    ux: ['Idle: the bar rolls through questions people ask about this product, so a blank field is never the starting point. Tap one to ask it.', 'Activated: the suggestions become board rows above the bar; tap a row or type.', 'Listening: your words roll in as they are heard.', 'Thinking/searching: the bar shows one status line at a time; the board lists sources, each flipping from "…" to ✓.', 'Responding: answer rows roll in one by one, question first. Completed: follow-ups take over the bar\'s rolling line.', 'Follow-up: the old rows roll off the top and new ones roll in. Error: a single red row. Dismissed: the board rolls down into the bar.'],
+    brand: 'The most Payke of the five: it is literally the mark\'s motion, and Geist Mono flaps (✓, …, 01) borrow from the app\'s mono labels. No new colour; red and green only on status flaps.',
+    visual: 'Standard Payke glass bar (50% paper, white key line, 14 px blur); the board is a brighter glass panel with hairline rows. Mono for status, Inter for content.',
+    motion: 'One roll (translateY 100% → 0, .5 s, --ios) everywhere; rows flip open with a clip reveal and a .35 s stagger. Reduced motion: text swaps without the roll, rows appear without stagger.',
+    feasibility: ['SwiftUI: .contentTransition(.numericText()) / .transition(.push(from: .bottom)) gives the roll natively; rows are a List with .transition per row. Very low risk.', 'Suggestions need real data per product (from the app\'s question history); status lines map to real tool calls.'],
+    tradeoffs: ['Rolling suggestions in the idle bar move constantly; must pause after a few cycles and when VoiceOver is on (they are also announced politely only once).', 'Board rows are compact; long answers need a "more" row rather than a scroll.'],
+    strengths: 'Unmistakably Payke, calm, legible, cheapest to build natively; teaches what to ask.',
+    weaknesses: 'Least "Liquid Glass" of the five (the glass is a container, not the idea); idle motion can feel busy if not throttled.',
+  },
+  mount(screen, ctl) {
+    const line = Roll('main');
+    const input = h('input', { 'aria-label': 'Ask Payke', placeholder: '', oninput: () => ctl.state !== 'typing' && ctl.go('typing'),
+      onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) ctl.ask(); } });
+    const bar = h('div', { class: 'g3bar', onclick: e => { if (st === 'idle' && !e.target.closest('.mic')) ctl.go('activated'); if (st === 'completed' && !e.target.closest('.mic')) ctl.ask(true); } },
+      mark(26, () => markState(st), () => level), line, input,
+      h('button', { class: 'mic', 'aria-label': 'Speak', onclick: () => ctl.go(st === 'listening' ? 'idle' : 'listening') }, h('img', { src: '/assets/icons/mic.svg', alt: '', width: 22 })));
+    const board = h('div', { class: 'board hide', 'aria-live': 'polite' });
+    const kb = h('div', { class: 'kb', 'aria-hidden': 'true' });
+    screen.append(board, bar, kb);
+    const row = (flap, tx, cls = '', delay = 0, onclick) => { const r = h('div', { class: `row go ${cls}`, style: { animationDelay: delay + 's' } }, h('span', { class: 'flap' }, flap), h('div', { class: 'tx' }, ...[].concat(tx)));
+      if (onclick) { r.classList.add('tap'); r.onclick = onclick; } return r; };
+    const rows = list => board.replaceChildren(...list);
+    let cycle, n = 0, stopType;
+    const roll = (texts, ms = 2200) => { clearInterval(cycle); n = 0; line.set(texts[0]); if (texts.length > 1) cycle = setInterval(() => line.set(texts[++n % texts.length]), ms); };
+    (function loop() { requestAnimationFrame(loop); level += ((st === 'listening' ? voice() : 0) - level) * 0.25; })();
+    return s => {
+      st = s; stopType?.(); clearInterval(cycle);
+      bar.classList.toggle('up', s === 'activated' || s === 'typing'); kb.classList.toggle('on', s === 'activated' || s === 'typing');
+      bar.classList.toggle('edit', s === 'typing'); line.classList.toggle('mono', ['thinking', 'searching', 'followup', 'error'].includes(s));
+      board.classList.toggle('up', s === 'activated' || s === 'typing');
+      board.classList.toggle('hide', ['idle', 'listening', 'dismissed', 'thinking'].includes(s));
+      if (s !== 'typing') { input.value = ''; input.blur(); }
+      switch (s) {
+        case 'idle': roll(SUGGEST.map(q => `Ask · ${q}`)); break;
+        case 'activated': roll(['Ask anything about Senka Perfect Whip']); rows(SUGGEST.map((q, i) => row(String(i + 1).padStart(2, '0'), q, '', i * .08, () => ctl.ask()))); break;
+        case 'typing': line.set(''); rows(SUGGEST.slice(0, 1).map(q => row('01', q, '', 0, () => ctl.ask())));
+          if (document.activeElement !== input) stopType = typeInto({ set textContent(v) { input.value = v; } }, C.q, 55); break;
+        case 'listening': { const words = C.q.split(' '); let k = 0; line.set('Listening…'); cycle = setInterval(() => line.set(words.slice(0, ++k).join(' ') || 'Listening…'), 420); if (true) setTimeout(() => clearInterval(cycle), 420 * words.length + 10); break; }
+        case 'thinking': roll(STATUS.thinking, 650); break;
+        case 'searching': roll(STATUS.searching, 520); rows([row('', C.q, 'q'), ...C.sources.map((x, i) => row(i < 2 ? '✓' : '…', x, i < 2 ? 'ok' : '', .1 + i * .35))]); break;
+        case 'responding': case 'completed': {
+          const fol = ctl.followed;
+          if (s === 'completed') roll(C.follow.map(f => `Next · ${f}`)); else line.set(fol ? 'Writing the answer' : 'Writing the answer');
+          rows(fol ? [row('', C.fq, 'q'), row('→', [C.fa], '', .2), ...C.picks.map(([n2, m], i) => row(String(i + 1).padStart(2, '0'), [h('b', {}, n2), m], '', .55 + i * .35))]
+                   : [row('', C.q, 'q', s === 'completed' ? 0 : 0), row('→', C.lead, '', s === 'completed' ? 0 : .3), ...C.points.map(([t, d], i) => row(String(i + 1).padStart(2, '0'), [h('b', {}, t), d], '', s === 'completed' ? 0 : .65 + i * .35)),
+                      ...(s === 'completed' ? [row('src', h('span', { class: 'kit-src' }, C.sources.join(' · ')), '', 0)] : [])]);
+          if (s === 'completed') board.append(...C.follow.map(f => row('↳', f, '', 0, () => ctl.ask(true))));
+          if (s === 'completed') board.querySelectorAll('.row').forEach(r => r.classList.remove('go'));
+          break; }
+        case 'followup': roll(STATUS.followup, 700); rows([row('', C.fq, 'q'), row('…', 'Looking in Payke', '', .2)]); break;
+        case 'error': line.set('Offline'); rows([row('', C.q, 'q'), row('!', C.err, 'err', .2), row('↻', 'Try again', '', .5, () => ctl.ask())]); break;
+        case 'dismissed': line.set(''); ctl.after(700, () => ctl.go('idle')); break;
+      }
+    };
+  },
+});
+</script></body></html>

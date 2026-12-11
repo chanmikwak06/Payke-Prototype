@@ -340,3 +340,38 @@ img { display: block; max-width: 100%; }
 .facts > div { background: var(--paper); border-radius: 16px; padding: 12px 14px; display: grid; gap: 4px; min-height: 64px; align-content: start; }
 .facts span { font: 500 11px/14px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: #6b6b6b; }
 .facts b { font: 500 15px/20px var(--sans); color: var(--ink); }
+
+/* ---------- Saved · Collection (infinite field of packshots → full card) ---------- */
+.collection { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.collection:active { cursor: grabbing; }
+.ctile { position: absolute; left: 0; top: 0; width: 148px; display: grid; gap: 8px; text-align: left; transform-origin: 74px 74px; will-change: transform; transition: opacity .2s; }
+.ctile-shot { width: 148px; height: 148px; border-radius: 32px; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 0%, #fafafa 0%, var(--paper) 70%); }
+.ctile-shot img { width: 86%; height: 86%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 10px 10px rgba(0,0,0,.10)); }
+.ctile-cap { display: grid; gap: 2px; padding: 0 6px; min-width: 0; }
+.ctile-cap b { font: 500 13px/17px var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile-cap i { font: 400 11px/14px var(--mono); font-style: normal; color: #6b6b6b; }
+.ccard { position: absolute; inset: 0; z-index: 40; }
+.ccard-scrim { position: absolute; inset: 0; background: rgba(255,255,255,.4); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  opacity: 0; transition: opacity .42s var(--ios); }
+.ccard.open .ccard-scrim { opacity: 1; }
+.ccard-sheet { position: absolute; left: 8px; right: 8px; top: calc(var(--safe-top) - 8px); bottom: 8px; border-radius: 44px; background: #fff; overflow-y: auto; overscroll-behavior: contain;
+  box-shadow: 0 30px 60px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.04); transition: transform .42s var(--ios), background .3s, box-shadow .3s; scrollbar-width: none; }
+.ccard-sheet::-webkit-scrollbar { display: none; }
+.ccard.in .ccard-sheet, .ccard.out .ccard-sheet { background: transparent; box-shadow: none; }
+.ccard-hero { position: relative; padding: 12px 12px 0; }
+.ccard-hero .ctile-shot.big { width: 100%; height: 340px; border-radius: 36px; transform-origin: 0 0; transition: transform .42s var(--ios); }
+.ccard-hero .ctile-shot.big img { width: 78%; height: 78%; filter: drop-shadow(0 22px 18px rgba(0,0,0,.14)) drop-shadow(0 4px 4px rgba(0,0,0,.06)); }
+.ccard.in .ccard-hero .g-icon, .ccard.out .ccard-hero .g-icon { opacity: 0; }
+.ccard-hero .g-icon { transition: opacity .3s .15s; }
+.ccard-body { padding: 22px 24px 48px; transition: opacity .36s var(--ios) .1s, transform .42s var(--ios) .06s; }
+.ccard.out .ccard-body { transition-delay: 0s; transition-duration: .18s; }
+.ccard-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.ccard-shots { display: flex; gap: 10px; overflow-x: auto; margin: 10px -24px 0; padding: 0 24px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.ccard-shots figure { margin: 0; flex: none; width: 220px; scroll-snap-align: start; }
+.ccard-shots img { width: 220px; height: 260px; object-fit: cover; border-radius: 24px; background: var(--paper); }
+.ccard-shots figcaption { font: 400 12px/16px var(--sans); color: var(--graphite); margin-top: 6px; }
+.saved-head { position: relative; z-index: 4; /* under the top bar (5), over the field; no z on the field wrapper so the open card (40) covers both */ padding: 0 var(--gutter) 10px; background: linear-gradient(#fff 75%, rgba(255,255,255,0)); pointer-events: none; }
+.saved-head > * { pointer-events: auto; }
+.saved-head::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 240px; background: #fff; z-index: -1; } /* covers the field behind the top bar */
+@media (prefers-reduced-motion: reduce) { .ccard-sheet, .ccard-scrim, .ccard-body, .ccard-hero .ctile-shot.big { transition: none; } }

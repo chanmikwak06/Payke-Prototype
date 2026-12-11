@@ -1,7 +1,7 @@
 # PROGRESS — Payke expansion, audit & AI exploration (started 2026-12-11)
 
 This file is the progress log, task checklist and design decision record. A new session can resume from it alone.
-Last updated: 2026-12-11 02:49 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
+Last updated: 2026-12-11 02:59 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
 
 Previous run's log (Dec 9): `docs/PROGRESS-2026-12-09.md`.
 
@@ -42,14 +42,15 @@ Subscription only (no external providers / paid APIs / image generators / new to
 - [x] Walk every flow (onboarding, home, search, scan, product, AI, compare, saved, coupons, recent, profile); log findings below
 - [x] Fix clear bugs / inconsistencies (no redesign)
 ### 5–7 · AI directions (explore/)
-- [ ] Shared prototype kit (phone frame, state scrubber, tokens, mark)
-- [ ] Liquid Glass 01–05
-- [ ] Dynamic Island 01–05 (with HIG / Live Activities research notes)
+- [x] Shared prototype kit (phone frame, state scrubber, tokens, mark) — explore/kit/ (kit.js: boot, mark, answerFor; ?state=<name> deep-links)
+- [x] Liquid Glass 01–05 — G1 Lens, G2 Droplet, G3 Ticker, G4 Light, G5 Fold (explore/glass-0N/)
+- [ ] Dynamic Island 01–05 (HIG research done: explore/HIG-NOTES.md). Planned: I1 Slot (in-app, flag HIG), I2 Ink (Island grows the mark, in-app), I3 Shopping-run Live Activity (native: compact/minimal/expanded/Lock Screen), I4 Viewfinder Island (in-app), I5 Hand-off (answer continues as a Live Activity when you leave the app). Reuse kit: ctl.island is the real Island element.
 - [ ] Test every state in each, refine
 ### 8 · Evaluation
 - [ ] explore/index.html: ten directions, scored, recommendation
 
 ## Log
+- 02:59 Usage limit reached. Done: kit, HIG notes, G1–G5 (each tested in the browser on key states). Next: I1–I5, then explore/index.html (scores + recommendation), then the final report.
 - 02:49 Audit done (findings below); fixed History duplicates and Compare empty copy.
 - 02:46 Saved → Collection (src/screens/collection.js): draggable field of packshot tiles; tap grows a tile into a full card (price, alerts for your profile, facts, maker photos, ingredients, how to use, Full page / Where to find / Compare / Remove, Ask Payke). List toggle keeps V1. Tested: 5 items (bounded, springs back), 9 items (endless), open/close, list toggle. Fixed: state line lost in a comment; tiles under the header; card under the ask bar.
 - 02:37 New product: Toraya Small Yokan box of 5 (toraya-group.co.jp; 630 px sources, soft). MUJI toner parked: MUJI net store read-only, redirects.

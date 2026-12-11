@@ -1,7 +1,7 @@
 # PROGRESS — Payke expansion, audit & AI exploration (started 2026-12-11)
 
 This file is the progress log, task checklist and design decision record. A new session can resume from it alone.
-Last updated: 2026-12-11 02:31 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
+Last updated: 2026-12-11 02:35 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
 
 Previous run's log (Dec 9): `docs/PROGRESS-2026-12-09.md`.
 
@@ -29,9 +29,9 @@ Subscription only (no external providers / paid APIs / image generators / new to
 - [x] Read guideline v1.0.0, manifest, app code, design tokens, mark.js, ai.js
 - [x] Tracker + resume task
 ### 2 · Products
-- [ ] Missing front photos: KATE Lip Monster 05, Excel SR03, Shiseido curler 213, Shu Uemura Hard Formula 02, ROYCE Nama Au Lait, Jaga Pokkuru, Sugar Butter Tree, KitKat Uji Matcha, BOSS Rainbow Mountain
-- [ ] Thin overviews: KATE, Excel, Shiseido curler, Shu Uemura, Royce, KitKat
-- [ ] Campaign + usage photos from makers for the 32 collection products (else mark missing)
+- [x] Missing front photos (all 9 done; all 32 collection products now have a front): KATE Lip Monster 05, Excel SR03, Shiseido curler 213, Shu Uemura Hard Formula 02, ROYCE Nama Au Lait, Jaga Pokkuru, Sugar Butter Tree, KitKat Uji Matcha, BOSS Rainbow Mountain
+- [x] Thin overviews: KATE, Excel, Shiseido curler, Shu Uemura, Royce, KitKat
+- [ ] (later, remaining capacity) Campaign + usage photos from makers for the 32 collection products (else mark missing)
 - [ ] New products (each researched on maker pages): Skincare, Cosmetics, Souvenirs, Drinks
 ### 3–4 · Audit & fixes
 - [ ] Walk every flow (onboarding, home, search, scan, product, AI, compare, saved, coupons, recent, profile); log findings below
@@ -45,6 +45,7 @@ Subscription only (no external providers / paid APIs / image generators / new to
 - [ ] explore/index.html: ten directions, scored, recommendation
 
 ## Log
+- 02:35 All 9 missing fronts done (Sugar Butter Tree, KitKat, Jaga, BOSS added). New tool `tools/packshot.sh` (flat packs on white: border flood-fill, no Vision). Checked ROYCE in the app: More photos shows 'Photos from the maker'.
 - 02:31 ROYCE, Excel, KATE, Shu Uemura, Shiseido curler: fronts + overviews; maker campaign/usage where clean. Tools crop.js, sheet.js, place.sh.
 - 02:30 Asked the four questions; answers above. Old PROGRESS moved to docs/. Built `tools/frame.js`.
 
@@ -64,3 +65,7 @@ slug · front · campaign · usage (✓ maker/retailer, — missing) · note
 - kate-lip-monster-05 · ✓ box · — · — · Kanebo site blocked in browser; MATSUYA retailer
 - shu-uemura-hard-02 · ✓ · ✓ sharpening · ✓ brow (cropped below headline) · shuuemura.jp
 - shiseido-curler-213 · ✓ · ✓ mechanism · — · Shiseido-certified retailer
+- sugar-butter-tree · ✓ · ✓ texture (sugarbuttertree.jp) · — · Grapestone official Rakuten store
+- kitkat-uji-matcha · ✓ (renamed: Mini Koi Matcha, current nationwide matcha mini) · — · — · retailer
+- jaga-pokkuru · ✓ Okhotsk salt box (one listing was the corn flavour: rejected) · — · — · Hokkaido retailer
+- boss-rainbow · ✓ can (cropped from can + case shot) · — · — · liquor retailer

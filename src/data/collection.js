@@ -3,7 +3,7 @@
 // so the app shows "Not listed" or "price not listed". Products without a maker photo keep a plain tile.
 // Front views: maker photos (Dec 2026), cut out on-device with macOS Vision and framed like the other packshots
 // (transparent 900×900, product 78.6% high, at most 60% wide).
-const IMAGES = new Set(['calpis-water', 'canmake-cream-cheek-16', 'canmake-creamy-touch-02', 'canmake-marshmallow-mo', 'cezanne-pearl-glow-n-05', 'cezanne-watery-tint-01', 'curel-intensive-cream', 'dhc-cleansing-oil', 'hada-labo-premium', 'hata-ramune', 'kirin-milk-tea', 'lululun-precious-green', 'mitsuya-cider', 'naturie-hatomugi', 'oi-ocha', 'shiroi-koibito-white', 'yoku-moku-cigare', 'press-butter-sand', 'hiyoko', 'tokyo-milk-cheese', 'heroine-make-long-up-01', 'iyemon', 'cc-lemon', 'royce-nama-au-lait', 'excel-skinny-rich-sr03', 'kate-lip-monster-05', 'shu-uemura-hard-02', 'shiseido-curler-213']);
+const IMAGES = new Set(['calpis-water', 'canmake-cream-cheek-16', 'canmake-creamy-touch-02', 'canmake-marshmallow-mo', 'cezanne-pearl-glow-n-05', 'cezanne-watery-tint-01', 'curel-intensive-cream', 'dhc-cleansing-oil', 'hada-labo-premium', 'hata-ramune', 'kirin-milk-tea', 'lululun-precious-green', 'mitsuya-cider', 'naturie-hatomugi', 'oi-ocha', 'shiroi-koibito-white', 'yoku-moku-cigare', 'press-butter-sand', 'hiyoko', 'tokyo-milk-cheese', 'heroine-make-long-up-01', 'iyemon', 'cc-lemon', 'royce-nama-au-lait', 'excel-skinny-rich-sr03', 'kate-lip-monster-05', 'shu-uemura-hard-02', 'shiseido-curler-213', 'sugar-butter-tree', 'kitkat-uji-matcha', 'jaga-pokkuru', 'boss-rainbow']);
 // f.facts: extra [label, value] rows for the Overview, shown between Type and Size.
 const mk = (category, id, name, brand, f = {}) => {
   const glance = [['Type', f.type], ...(f.facts || []), ['Size', f.size], ['Shade', f.shade]].filter(([, v]) => v);
@@ -23,6 +23,7 @@ const mk = (category, id, name, brand, f = {}) => {
 const MAKER = {
   'royce-nama-au-lait': [['campaign.jpg', 'Inside', 'Soft squares dusted with cocoa']],
   'shu-uemura-hard-02': [['campaign.jpg', 'Sharpened by hand', 'Artists shave the lead into a naginata blade'], ['usage.jpg', 'On the brow', 'Fine strokes that look like real hairs']],
+  'sugar-butter-tree': [['campaign.jpg', 'Inside', 'Crisp cereal wafers around white chocolate']],
   'shiseido-curler-213': [['campaign.jpg', 'The mechanism', 'A curved frame that fits the eyelid']],
 };
 export const MAKER_SHOTS = Object.fromEntries(Object.entries(MAKER).map(([id, list]) => [id, list.map(([f, title, text]) => ({ src: `products/shots/${id}-${f}`, kind: 'texture', title, text }))]));
@@ -191,7 +192,13 @@ export const COLLECTION = [
     facts: [['Allergens', 'Wheat, egg'], ['Best before', '21 days from making'], ['Storage', 'Room temperature']], tags: ['Fukuoka'],
     contains: ['gluten'], ingredients: ing([['Yolk bean paste', 'Filling'], ['Wheat flour', 'Skin'], ['Sugar', 'Sweetness'], ['Egg', 'Skin'], ['Starch syrup', 'Sweetness']]),
   }),
-  mk('souvenirs', 'kitkat-uji-matcha', 'KitKat Mini Uji Matcha', 'Nestlé Japan', { type: 'Chocolate wafer', looks: ['kitkat', 'matcha', 'chocolate', 'green'] }),
+  // The nationwide matcha mini sold now is "Koi Matcha" (rich matcha); the id stays for saved lists.
+  mk('souvenirs', 'kitkat-uji-matcha', 'KitKat Mini Koi Matcha', 'Nestlé Japan', {
+    nameJa: 'キットカット ミニ 濃い抹茶', type: 'Chocolate wafer', size: '10 pieces', looks: ['kitkat', 'matcha', 'chocolate', 'green'],
+    summary: 'Crisp wafer fingers in a deep matcha chocolate, individually wrapped: the green bag Japan’s supermarkets and drugstores sell everywhere.',
+    facts: [['Energy', '63 kcal per piece (on the pack)'], ['Pack', '10 wrapped minis'], ['Allergens', 'Milk, wheat (retail listing)']], tags: ['Matcha', 'Easy to share'],
+    contains: ['dairy', 'gluten'],
+  }),
   // Drinks
   mk('drinks', 'oi-ocha', 'ITO EN Oi Ocha Green Tea', 'ITO EN', {
     nameJa: 'お～いお茶 緑茶', type: 'Green tea', size: '600 mL', grams: 600, price: 220, priceNote: 'before tax', looks: ['green tea', 'tea', 'bottle', 'green'],

@@ -3,7 +3,7 @@
 // so the app shows "Not listed" or "price not listed". Products without a maker photo keep a plain tile.
 // Front views: maker photos (Dec 2026), cut out on-device with macOS Vision and framed like the other packshots
 // (transparent 900×900, product 78.6% high, at most 60% wide).
-const IMAGES = new Set(['calpis-water', 'canmake-cream-cheek-16', 'canmake-creamy-touch-02', 'canmake-marshmallow-mo', 'cezanne-pearl-glow-n-05', 'cezanne-watery-tint-01', 'curel-intensive-cream', 'dhc-cleansing-oil', 'hada-labo-premium', 'hata-ramune', 'kirin-milk-tea', 'lululun-precious-green', 'mitsuya-cider', 'naturie-hatomugi', 'oi-ocha', 'shiroi-koibito-white', 'yoku-moku-cigare', 'press-butter-sand', 'hiyoko', 'tokyo-milk-cheese', 'heroine-make-long-up-01', 'iyemon', 'cc-lemon', 'royce-nama-au-lait', 'excel-skinny-rich-sr03', 'kate-lip-monster-05', 'shu-uemura-hard-02', 'shiseido-curler-213', 'sugar-butter-tree', 'kitkat-uji-matcha', 'jaga-pokkuru', 'boss-rainbow']);
+const IMAGES = new Set(['calpis-water', 'canmake-cream-cheek-16', 'canmake-creamy-touch-02', 'canmake-marshmallow-mo', 'cezanne-pearl-glow-n-05', 'cezanne-watery-tint-01', 'curel-intensive-cream', 'dhc-cleansing-oil', 'hada-labo-premium', 'hata-ramune', 'kirin-milk-tea', 'lululun-precious-green', 'mitsuya-cider', 'naturie-hatomugi', 'oi-ocha', 'shiroi-koibito-white', 'yoku-moku-cigare', 'press-butter-sand', 'hiyoko', 'tokyo-milk-cheese', 'heroine-make-long-up-01', 'iyemon', 'cc-lemon', 'royce-nama-au-lait', 'excel-skinny-rich-sr03', 'kate-lip-monster-05', 'shu-uemura-hard-02', 'shiseido-curler-213', 'sugar-butter-tree', 'kitkat-uji-matcha', 'jaga-pokkuru', 'boss-rainbow', 'toraya-small-yokan']);
 // f.facts: extra [label, value] rows for the Overview, shown between Type and Size.
 const mk = (category, id, name, brand, f = {}) => {
   const glance = [['Type', f.type], ...(f.facts || []), ['Size', f.size], ['Shade', f.shade]].filter(([, v]) => v);
@@ -23,6 +23,7 @@ const mk = (category, id, name, brand, f = {}) => {
 const MAKER = {
   'royce-nama-au-lait': [['campaign.jpg', 'Inside', 'Soft squares dusted with cocoa']],
   'shu-uemura-hard-02': [['campaign.jpg', 'Sharpened by hand', 'Artists shave the lead into a naginata blade'], ['usage.jpg', 'On the brow', 'Fine strokes that look like real hairs']],
+  'toraya-small-yokan': [['campaign.jpg', 'Yoru no Ume', 'Smooth red-bean yokan, cut from its sleeve']],
   'sugar-butter-tree': [['campaign.jpg', 'Inside', 'Crisp cereal wafers around white chocolate']],
   'shiseido-curler-213': [['campaign.jpg', 'The mechanism', 'A curved frame that fits the eyelid']],
 };
@@ -198,6 +199,14 @@ export const COLLECTION = [
     summary: 'Crisp wafer fingers in a deep matcha chocolate, individually wrapped: the green bag Japan’s supermarkets and drugstores sell everywhere.',
     facts: [['Energy', '63 kcal per piece (on the pack)'], ['Pack', '10 wrapped minis'], ['Allergens', 'Milk, wheat (retail listing)']], tags: ['Matcha', 'Easy to share'],
     contains: ['dairy', 'gluten'],
+  }),
+  // Added Dec 11 2026 (beyond the 40): facts from Toraya's own online shop.
+  mk('souvenirs', 'toraya-small-yokan', 'Toraya Small Yokan, Box of 5', 'Toraya', {
+    nameJa: 'とらや 小形羊羹 5本入', type: 'Yokan (bean jelly)', size: '5 bars', grams: 307, price: 1782, looks: ['yokan', 'wagashi', 'gift', 'tokyo', 'bean'],
+    summary: 'Five small bars of yokan, a firm sweet jelly of red beans, each in its own sleeve: Yoru no Ume (red bean), Omokage (brown sugar), Shinryoku (matcha), Hachimitsu (honey) and Wakocha (Japanese black tea). A Toraya gift since 1930.',
+    facts: [['Flavors', 'Red bean, brown sugar, matcha, honey, black tea'], ['Allergens', 'None listed'], ['Best before', '1 year from making'], ['Box', '15 × 8.6 × 2.3 cm']], tags: ['Long shelf life', 'Gift'],
+    contains: [],
+    howTo: ['The honey bar contains honey: not for babies under 1', 'Keeps about a year from making, so it travels well'], ...TIPS,
   }),
   // Drinks
   mk('drinks', 'oi-ocha', 'ITO EN Oi Ocha Green Tea', 'ITO EN', {

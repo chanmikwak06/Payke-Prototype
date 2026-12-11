@@ -1,7 +1,7 @@
 # PROGRESS — Payke expansion, audit & AI exploration (started 2026-12-11)
 
 This file is the progress log, task checklist and design decision record. A new session can resume from it alone.
-Last updated: 2026-12-11 02:35 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
+Last updated: 2026-12-11 02:37 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
 
 Previous run's log (Dec 9): `docs/PROGRESS-2026-12-09.md`.
 
@@ -16,6 +16,9 @@ Previous run's log (Dec 9): `docs/PROGRESS-2026-12-09.md`.
 2. Downloads: approved from official maker **and** retailer pages (e.g. Rakuten `tshop.r10s.jp`, Shopify CDNs), plain requests only — never spoof headers. Originals go to the CD5 Week 13 folder `Payke Product Photography/<Category>/<slug>/`.
 3. Shipping: **stay on this branch.** Commit, never push, never touch `main`.
 4. AI prototypes: separate pages in this repo under `explore/` (`explore/glass-01..05/`, `explore/island-01..05/`, overview + evaluation at `explore/index.html`). The working app's Payke AI stays untouched.
+6. (later message) "Don't ask anything; I approve all the permissions; it's your decision." New inputs:
+   - Payke AI interaction references (use as reference, don't copy): x.com/builtbysasha/status/2129275862579339714, x.com/ios_app_builder/status/2129559320581095821, x.com/monablizuiux/status/2129855839368364112, x.com/rit3zh/status/2130055826073366813, x.com/heysatya_/status/2129861204831347075 — notes in `explore/REFERENCES.md`.
+   - **Saved page redesign** in the style of x.com/sekachov/status/2129984399127245244: tapping a saved product reveals all its information. Explicitly requested, so it is built on this branch (still not pushed).
 5. "Run until the usage limit, and when it resets, run again until it hits the limit again." → a local scheduled task `payke-expansion-resume` restarts work from this file (see below).
 
 ## Standing rules
@@ -33,6 +36,8 @@ Subscription only (no external providers / paid APIs / image generators / new to
 - [x] Thin overviews: KATE, Excel, Shiseido curler, Shu Uemura, Royce, KitKat
 - [ ] (later, remaining capacity) Campaign + usage photos from makers for the 32 collection products (else mark missing)
 - [ ] New products (each researched on maker pages): Skincare, Cosmetics, Souvenirs, Drinks
+### 2b · Saved page redesign (user request)
+- [ ] Study the sekachov reference; build the new Saved page (tap → full product info) in Payke's design system
 ### 3–4 · Audit & fixes
 - [ ] Walk every flow (onboarding, home, search, scan, product, AI, compare, saved, coupons, recent, profile); log findings below
 - [ ] Fix clear bugs / inconsistencies (no redesign)
@@ -45,6 +50,7 @@ Subscription only (no external providers / paid APIs / image generators / new to
 - [ ] explore/index.html: ten directions, scored, recommendation
 
 ## Log
+- 02:37 New product: Toraya Small Yokan box of 5 (toraya-group.co.jp; 630 px sources, soft). MUJI toner parked: MUJI net store read-only, redirects.
 - 02:35 All 9 missing fronts done (Sugar Butter Tree, KitKat, Jaga, BOSS added). New tool `tools/packshot.sh` (flat packs on white: border flood-fill, no Vision). Checked ROYCE in the app: More photos shows 'Photos from the maker'.
 - 02:31 ROYCE, Excel, KATE, Shu Uemura, Shiseido curler: fronts + overviews; maker campaign/usage where clean. Tools crop.js, sheet.js, place.sh.
 - 02:30 Asked the four questions; answers above. Old PROGRESS moved to docs/. Built `tools/frame.js`.

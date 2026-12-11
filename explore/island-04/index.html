@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/explore/kit/kit.css">
+<title>I4 · Viewfinder</title>
+<style>
+/* I4 Viewfinder: the mark's Thinking state at the size of the phone. The four colour lines leave the Island and run
+   round the screen's edge, so the whole display becomes the viewfinder Payke is looking through. */
+.edge { position: absolute; inset: 0; z-index: 58; pointer-events: none; }
+.edge path { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .7s var(--ios), opacity .5s, stroke-width .3s; }
+.edge .glow { filter: blur(7px); opacity: .7; stroke-width: 9; }
+.edge.peek path { stroke-dasharray: 3 97; }
+.edge.run path { stroke-dasharray: 11 89; animation: i4-run 2.4s linear infinite; }
+.edge.slow path { stroke-dasharray: 18 82; animation: i4-run 5s linear infinite; }
+.edge.hear path { stroke-dasharray: 25 75; }
+.edge.red path { stroke: #CD2038 !important; stroke-dasharray: 100 0; opacity: .55; }
+@keyframes i4-run { to { stroke-dashoffset: -100; } }
+.isl { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 12px; color: #fff; font: 500 12px/16px var(--mono); opacity: 0; transition: opacity .2s; }
+.isl.on { opacity: 1; transition-delay: .15s; } .isl .t { margin-left: auto; }
+.sheet { position: absolute; left: 10px; right: 10px; bottom: 26px; z-index: 20; height: 530px; border-radius: 44px; padding: 22px 22px 80px; box-sizing: border-box; overflow: auto; scrollbar-width: none;
+  background: rgba(252,252,252,.9); border: 1px solid #fff; box-shadow: var(--glass-shadow), 0 20px 50px rgba(0,0,0,.12); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+  transform: translateY(110%); transition: transform .6s var(--ios); }
+.sheet.on { transform: none; } .sheet.short { height: 230px; }
+.sheet .x { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 16px; border: 0; background: var(--paper); cursor: pointer; }
+.kit-app.dim { filter: blur(2px) saturate(.85); }
+@media (prefers-reduced-motion: reduce) { .edge.run path, .edge.slow path { animation: none; } .sheet { transition: none; } }
+</style></head>
+<body>
+<script type="module">
+import { boot, askBar, islandTo, islandMark, answerFor, voice, h, C } from '/explore/kit/kit.js';
+let st = 'idle', level = 0;
+boot({
+  id: 'I4', kind: 'island', title: 'Viewfinder',
+  one: 'The mark’s Thinking state at the size of the phone: the four colour lines leave the Island and run round the screen’s edge, so the whole display becomes the viewfinder Payke is looking through.',
+  badge: [['inapp', 'In-app'], ['hig', 'Draws attention to the Island'], ['', 'Brand: Viewfinder']],
+  meta: {
+    concept: 'Payke\'s Thinking mark is a camera frame whose four colour lines chase round it. I4 scales that up: the frame is the phone\'s own rounded screen edge, and the lines are born at the Island (the camera) and return to it. Payke "looks" at your product through the whole screen.',
+    purpose: 'A full-screen but non-blocking working signal: nothing covers the product while Payke thinks, yet the state is impossible to miss, even in peripheral vision while talking to staff.',
+    ux: ['Activated: four short sparks peek out of the Island corners (Payke is ready).', 'Listening: the lines lengthen and the glow follows your voice.', 'Thinking: the four lines chase round the whole screen edge, leaving from and returning to the Island; the Island itself shows a tiny "Thinking".', 'Searching: the lines slow and lengthen; the Island counts sources (2/3).', 'Responding: the lines pull back into the Island and the answer sheet rises from the bottom (normal Payke sheet).', 'Follow-up: the chase restarts around the open sheet. Error: a steady, dim red edge (no motion) and the sheet explains. Dismissed: sheet down, edge clear.'],
+    brand: 'The purest use of the Viewfinder idea and the four colours, in the mark\'s order (blue, yellow, green, red). The rest of the UI stays plain Payke white and glass.',
+    visual: '5 px lines with a 9 px blurred glow along the display\'s corner radius; 11% of the perimeter each. Everything else unchanged.',
+    motion: '2.4 s per lap (the mark\'s Viewfinder speed), 5 s while reading sources; lines grow/shrink with .7 s --ios. Reduced motion: a still four-colour frame segment at each corner, no chase.',
+    feasibility: ['Drawing along the display edge is easy (a stroked RoundedRectangle with the device\'s corner radius, which is not public API: needs per-device values).', 'Starting the lines at the Island means drawing around it, which the HIG asks apps not to do; the edge chase also resembles Apple Intelligence Siri\'s screen-edge glow, inviting confusion with system UI.', 'Version without the Island: start the lines at the top-centre edge instead (keeps 90% of the effect).'],
+    tradeoffs: ['Looks like Siri: users may think the system is listening. Serious trust and platform risk.', 'Edge effects get clipped by cases and are invisible at the bezel in bright light.', 'A full-screen signal for a 3-second task can feel heavy.'],
+    strengths: 'Covers nothing; unmissable; brand idea at full scale; cheap to draw.',
+    weaknesses: 'Too close to Siri\'s look; Island-adjacent (HIG); per-device corner radii; can feel like an alarm.',
+  },
+  mount(screen, ctl) {
+    const A = askBar(ctl, () => st, () => level);
+    const sheet = h('div', { class: 'sheet', 'aria-live': 'polite' });
+    screen.append(sheet, A.bar, A.kb);
+    // the display edge as one path starting at the Island (top centre), clockwise; each colour is a dash, a quarter apart
+    const W = 402, H = 874, R = 58, i = 2.5;
+    const d = `M ${W / 2} ${i} H ${W - R} A ${R - i} ${R - i} 0 0 1 ${W - i} ${R} V ${H - R} A ${R - i} ${R - i} 0 0 1 ${W - R} ${H - i} H ${R} A ${R - i} ${R - i} 0 0 1 ${i} ${H - R} V ${R} A ${R - i} ${R - i} 0 0 1 ${R} ${i} Z`;
+    const cols = ['#0C71B7', '#F2CE47', '#297B3D', '#CD2038'];
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'edge'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const paths = [];
+    ['glow', ''].forEach(cls => cols.forEach((c, k) => { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('pathLength', 100); p.setAttribute('stroke', c);
+      if (cls) p.setAttribute('class', cls); p.style.strokeDashoffset = -k * 25; p.style.animationDelay = `${-k * 0.6}s`; svg.append(p); paths.push(p); }));
+    screen.parentElement.append(svg);
+    const isl = h('div', { class: 'isl' }); ctl.island.append(isl);
+    (function loop() { requestAnimationFrame(loop); level += ((st === 'listening' ? voice() : 0) - level) * 0.25;
+      if (st === 'listening') paths.forEach(p => p.style.strokeWidth = p.classList.contains('glow') ? 9 + level * 14 : 5 + level * 4); })();
+    return s => {
+      st = s; A.sync(s);
+      svg.setAttribute('class', 'edge ' + ({ activated: 'peek', typing: 'peek', listening: 'hear', thinking: 'run', followup: 'run', searching: 'slow', error: 'red' }[s] || ''));
+      if (s !== 'listening') paths.forEach(p => p.style.strokeWidth = '');
+      const I = { thinking: ['Thinking', ''], followup: ['Thinking', ''], searching: ['Reading', '2/3'], error: ['Offline', '!'] }[s];
+      islandTo(ctl.island, I ? { w: 210 } : {}); isl.classList.toggle('on', !!I);
+      if (I) { const m = islandMark(20); isl.replaceChildren(m, h('span', { style: { marginLeft: '8px' } }, I[0]), h('span', { class: 't' }, I[1])); }
+      const open = ['responding', 'completed', 'followup', 'error'].includes(s);
+      sheet.classList.toggle('on', open); sheet.classList.toggle('short', s === 'followup' || s === 'error');
+      ctl.app.classList.toggle('dim', open);
+      if (open) sheet.replaceChildren(answerFor(s, { followed: ctl.followed, onChip: () => ctl.ask(true), onRetry: () => ctl.ask() }), h('button', { class: 'x', 'aria-label': 'Close', onclick: () => ctl.go('dismissed') }, '×'));
+      if (s === 'dismissed') ctl.after(700, () => ctl.go('idle'));
+    };
+  },
+});
+</script></body></html>

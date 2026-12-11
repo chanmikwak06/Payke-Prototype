@@ -97,7 +97,8 @@ export function AppProvider({ children }) {
       say(has ? 'Removed from your list' : 'Saved to your list', null, 1600); // P1c → P1 after 1.60 s
     },
     addRecent(id, how) { setRecent(r => [{ id, how, at: Date.now() }, ...r.filter(x => !(x.id === id && Date.now() - x.at < 6e4))].slice(0, 40)); },
-    addHistory(entry) { setHistory(hs => [{ ...entry, at: Date.now() }, ...hs].slice(0, 60)); },
+    addHistory(entry) { // asking the same thing again moves it to the top instead of listing it twice
+      setHistory(hs => [{ ...entry, at: Date.now() }, ...hs.filter(h => !(h.q === entry.q && h.productId === entry.productId && h.kind === entry.kind))].slice(0, 60)); },
     clearHistory() { setHistory([]); say('History cleared'); },
     addToCompare(id) {
       setCompare(c => (c.includes(id) ? c : c.length >= 3 ? [...c.slice(1), id] : [...c, id]));

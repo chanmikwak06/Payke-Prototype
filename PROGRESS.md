@@ -1,7 +1,7 @@
 # PROGRESS — Payke expansion, audit & AI exploration (started 2026-12-11)
 
 This file is the progress log, task checklist and design decision record. A new session can resume from it alone.
-Last updated: 2026-12-11 02:46 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
+Last updated: 2026-12-11 02:49 PST · by the expansion session. **If this line is < 40 min old, another session is working: do not start.**
 
 Previous run's log (Dec 9): `docs/PROGRESS-2026-12-09.md`.
 
@@ -39,8 +39,8 @@ Subscription only (no external providers / paid APIs / image generators / new to
 ### 2b · Saved page redesign (user request)
 - [x] Study the sekachov reference; build the new Saved page (tap → full product info) in Payke's design system — `src/screens/collection.js`
 ### 3–4 · Audit & fixes
-- [ ] Walk every flow (onboarding, home, search, scan, product, AI, compare, saved, coupons, recent, profile); log findings below
-- [ ] Fix clear bugs / inconsistencies (no redesign)
+- [x] Walk every flow (onboarding, home, search, scan, product, AI, compare, saved, coupons, recent, profile); log findings below
+- [x] Fix clear bugs / inconsistencies (no redesign)
 ### 5–7 · AI directions (explore/)
 - [ ] Shared prototype kit (phone frame, state scrubber, tokens, mark)
 - [ ] Liquid Glass 01–05
@@ -50,6 +50,7 @@ Subscription only (no external providers / paid APIs / image generators / new to
 - [ ] explore/index.html: ten directions, scored, recommendation
 
 ## Log
+- 02:49 Audit done (findings below); fixed History duplicates and Compare empty copy.
 - 02:46 Saved → Collection (src/screens/collection.js): draggable field of packshot tiles; tap grows a tile into a full card (price, alerts for your profile, facts, maker photos, ingredients, how to use, Full page / Where to find / Compare / Remove, Ask Payke). List toggle keeps V1. Tested: 5 items (bounded, springs back), 9 items (endless), open/close, list toggle. Fixed: state line lost in a comment; tiles under the header; card under the ask bar.
 - 02:37 New product: Toraya Small Yokan box of 5 (toraya-group.co.jp; 630 px sources, soft). MUJI toner parked: MUJI net store read-only, redirects.
 - 02:35 All 9 missing fronts done (Sugar Butter Tree, KitKat, Jaga, BOSS added). New tool `tools/packshot.sh` (flat packs on white: border flood-fill, no Vision). Checked ROYCE in the app: More photos shows 'Photos from the maker'.
@@ -65,7 +66,14 @@ Subscription only (no external providers / paid APIs / image generators / new to
 - Saved Collection: under 6 saved items the grid is bounded (2 staggered columns, rubber-band) because an endless field would show the same pack next to itself; 6+ repeats endlessly with a row step chosen so neighbours differ. Reference R6 (sekachov) is used for the idea only (field of cut-outs, tap to grow, blur the rest); Payke's paper tiles, type and buttons stay.
 
 ## Audit findings
-(added as found)
+Walked every Jump-to screen plus Home → Coupons / Explore (42 products, 0 broken images, 0 tiles without a photo).
+- FIXED · Payke AI history listed the same question again on every visit (3× "Is it OK for sensitive skin?"). `addHistory` now moves a repeat to the top.
+- FIXED · Compare with 0 items said "Add at least one more item"; now "Add 2 or 3 items" (0) / "Add one more item" (1).
+- FIXED (Saved) · see Log: Collection crash, header overlap, card under the ask bar.
+- OPEN, minor (design call, not changed) · Coupons: "UNTIL DEC 31" appears in the header and again on every card.
+- OPEN, minor · Where to find map: the ¥715 label sits on top of the YOU marker at this zoom.
+- OPEN, minor copy · Not in Payke: "No match found either." reads oddly on its own; suggest "Not in the online databases either."
+- OK · Scan (permission screen), Type number, Possible match, Not sure yet, Product (alerts, tabs), Ask staff, Payke AI thinking → answer, Profile, History, Onboarding splash.
 
 ## Photo status per product
 slug · front · campaign · usage (✓ maker/retailer, — missing) · note

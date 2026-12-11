@@ -48,7 +48,7 @@ export function CompareTray() {
         <${ListRow} icon="search" label="Search by name" style=${opt} onClick=${() => setPick('search')} />`
         : html`<p style=${{ margin: '28px 0 0', font: '400 14px/17px var(--sans)', color: 'var(--graphite)' }}>Tap an item to swap it, or × to remove it.</p>`}
     </div>
-    <div class="footer" style=${{ gap: 14 }}>${n < 2 && html`<p style=${{ margin: 0, textAlign: 'center', font: '400 13px/16px var(--sans)', color: 'var(--graphite)' }}>Add at least one more item to compare.</p>`}
+    <div class="footer" style=${{ gap: 14 }}>${n < 2 && html`<p style=${{ margin: 0, textAlign: 'center', font: '400 13px/16px var(--sans)', color: 'var(--graphite)' }}>${n === 1 ? 'Add one more item to compare.' : 'Add 2 or 3 items to compare.'}</p>`}
       <${Button} disabled=${n < 2} style=${n < 2 ? { color: 'var(--muted)' } : null} onClick=${() => app.push('compare-view')}>${n < 2 ? 'Compare' : `Compare ${n} items`}</${Button}></div>
     ${pick && html`<${Picker} title=${pick === 'saved' ? 'From your Saved list' : 'Search by name'} search=${pick === 'search'}
       list=${(pick === 'saved' ? app.saved.map(byId) : PRODUCTS).filter(p => p && !app.compare.includes(p.id))} onPick=${add} onClose=${() => setPick(null)} />`}
